@@ -1,8 +1,8 @@
 # Print a file
 
 Type: implementation
-Status: open
-Assignee:
+Status: closed
+Assignee: Edoardo Vassallo
 Blocked by: 09
 
 ## Goal
@@ -28,3 +28,7 @@ The test passes, and running it on a showcase file shows the file.
 ## Not here
 
 Any error handling.
+
+## Resolution
+
+Done on 2026-11-30. `regia <path>` reads the file with `fs::read_to_string` and writes it with `print!` (not `println!`: the file brings its own final newline). The path goes to the OS as given, so a relative path resolves against the working directory. A first version joined it to `env!("CARGO_MANIFEST_DIR")`, which builds the source folder into the binary. `tests/cli.rs` builds the fixture's absolute path from `CARGO_MANIFEST_DIR` and passes it to `.arg(&file)`, so it doesn't depend on the directory Cargo runs tests from. It was seen failing first, on a leftover `With text:` prefix. `main` documents its two panics (no argument, unreadable file) under `# Panics`; ticket 11 removes both. All four checks clean.
