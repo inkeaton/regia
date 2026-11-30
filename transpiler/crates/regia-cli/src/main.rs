@@ -6,18 +6,33 @@
 
 use std::env;
 use std::fs;
+use std::process::ExitCode;
 
 /// Prints the contents of the file passed as input.
 ///
-/// # Panics
+/// # Returns
 ///
-/// Panics if no argument is passed at all, or if the passed path is to
-/// an invalid file which cannot be read.
-fn main() {
+/// Returns `ExitCode::FAILURE`, after a message on standard error,
+/// when there's no argument or the file can't be read. Otherwise
+/// `ExitCode::SUCCESS`.
+fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
 
-    let file_path = &args[1];
-
-    let contents = fs::read_to_string(file_path).expect("The path should point to a text file");
+    let path = match args.get(1) {
+        Some(path) => path,
+        None => {
+            eprintln!("No file was supplied as argument. usage: `regia <path>`");
+            return ExitCode::FAILURE;
+        }
+    };
+    let contents = match fs::read_to_string(path) {
+        Ok(contents) => contents,
+        Err(error) => {
+            eprintln!("File at {path} could not be read. Reason: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
     print!("{contents}");
+
+    ExitCode::SUCCESS
 }
