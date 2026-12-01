@@ -53,6 +53,7 @@ Charted with the user on 2026-11-25.
 - [A missing file is an error](issues/11-missing-file.md): no argument or an unreadable file writes to standard error and exits 1 via `ExitCode`; a `match` per failure, no `expect` on the path. M0 done.
 - [Sweep cases for unsent Cues](issues/12-sweep-unsent-cues.md): 26 cases declare their Cue `GAME CUE`; 3 unused or never-used Placeholders and 2 undeclared setup Facts fixed too; whether `R0901` replaces `R0106` is left open.
 - [Readable generated ASL](issues/13-readable-generated-asl.md): Jason first (ADR 0050). Recurring mechanics are rules or Infrastructure plans in `agent.asl`; a `regia.*` action exists only for one of four reasons (chapter 28); 8 actions retired for `.intend`, `.random`, `.create_agent`, `.signal` and new rules/plans; labels unchanged; `-!g` stays written out; the ticket holds `courtesy` and `serving` by hand, the reference for M7.
+- [Drill: ownership, borrowing and slices](issues/14-ownership-drill.md): ch. 4 drill done. `indentation` and `first_word` return slices of their line and never allocate; slicing at a space or tab is always on a character boundary; tokens will borrow the source, which must stay unchanged, unmoved and alive.
 
 Settled while charting:
 
