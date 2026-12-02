@@ -8,6 +8,8 @@ use std::env;
 use std::fs;
 use std::process::ExitCode;
 
+mod lexer;
+
 /// Prints the contents of the file passed as input.
 ///
 /// # Returns

@@ -54,6 +54,7 @@ Charted with the user on 2026-11-25.
 - [Sweep cases for unsent Cues](issues/12-sweep-unsent-cues.md): 26 cases declare their Cue `GAME CUE`; 3 unused or never-used Placeholders and 2 undeclared setup Facts fixed too; whether `R0901` replaces `R0106` is left open.
 - [Readable generated ASL](issues/13-readable-generated-asl.md): Jason first (ADR 0050). Recurring mechanics are rules or Infrastructure plans in `agent.asl`; a `regia.*` action exists only for one of four reasons (chapter 28); 8 actions retired for `.intend`, `.random`, `.create_agent`, `.signal` and new rules/plans; labels unchanged; `-!g` stays written out; the ticket holds `courtesy` and `serving` by hand, the reference for M7.
 - [Drill: ownership, borrowing and slices](issues/14-ownership-drill.md): ch. 4 drill done. `indentation` and `first_word` return slices of their line and never allocate; slicing at a space or tab is always on a character boundary; tokens will borrow the source, which must stay unchanged, unmoved and alive.
+- [Scan: whitespace and line breaks](issues/15-whitespace-and-line-breaks.md): `scan` is one loop over `pos` with an `if` chain; one whitespace token per run, `\r\n` one line break, a lone `\r` ERROR; the BOM gets its own kind at offset 0; `Range<usize>` ranges; no `text` method until ch 10.
 
 Settled while charting:
 
