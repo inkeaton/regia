@@ -26,7 +26,7 @@ Charted with the user on 2026-11-25.
 | # | Milestone | You can see | State |
 |---|---|---|---|
 | M0 | Workspace and CLI printing a file | `regia` echoes a file | done (tickets 08–11) |
-| M1 | Lexer, then its move into `regia-core` | a token dump of the showcase, printed back byte for byte | cut: tickets 14–34 |
+| M1 | Lexer, then its move into `regia-core` | a token dump of the showcase, printed back byte for byte | cut: tickets 14–34, and 36 (the amended reserved words, `TIES` retired) |
 | M2 | Thin path: `CUE`, `ACTION`, `PLAYBOOK`, `WHEN`, `DO` through every pass | one name error; `regia build` on a one-Playbook `.regia` file (ADR 0049) writes its `.asl` | cut by ticket 35 |
 | M3 | Case runner and pending list | check cases run under `cargo test` | fog |
 | M4 | Whole parser, 2.0 constructs included | every showcase file parses; `R0109` | fog |
@@ -64,7 +64,13 @@ Settled while charting:
 
 ## Not yet specified
 
-- M4: the construct families the parser is cut into.
+- M4: the construct families the parser is cut into. They include the syntax amendments of 2026-12-03 (`.scratch/syntax-amendments/map.md`): `RECORD`/`RECORDED`, `FORGET ALL`, `SUITS p ABOVE n` / `BELOW n`, `%` after a Propensity value, and the retired `LEARN`, `LEARNED` and `SHIFTS`.
+- M6–M7, from the same amendments: the codes `R05_14`, `R08_09`–`R08_11`, `R14_13`, `R14_14`, `R04_09` and the widened `R15_17`, already written as cases; emit of `FORGET ALL` (`.abolish`), of `p(above(n))`/`p(below(n))` in `temper([…])` (VEsNA-Pro bridge change 6), and of `n%` as its decimal.
+- M4–M8, from Precedence's recency default (`.scratch/priority-recency/map.md`, ADRs 0056 and 0057), all in chapters 13, 14, 29–32 and 34–35 and their cases:
+  - **Parse (M4):** a `PRECEDENCE` relation's two sides may mix own Playbooks, direct Subplots and `DURING` Blocks. `A TIES B` is `R13_13-retired-ties` and `PARENT` as a side is `R13_14-retired-parent-relation`; neither gets any other check. `PARENT` stays a keyword for `EXITED, BY PARENT`.
+  - **Checks (M5–M6):** one table per Plot (its Playbooks, direct Subplots and `DURING` Blocks), defaults per pair (each Subplot over each own Playbook); `R13_01` over that one table; `R13_03` without its `PARENT` part; `R13_06` also covers a `DURING` Block against a Playbook or Subplot. Retired, with no check: `R13_02`, `R13_05` (name order), `R13_08`, `R13_09`, `R13_11`. Check cases: `13-plan-selection/ties-is-retired`, `retired-ties-gets-no-other-check`, `parent-relation-is-retired`, `playbook-over-subplot`, `precedence-cycle`.
+  - **Emit (M7):** no levels. The Rank is the prefix plus the single step `pb(P, AboveP)`. A Subplot's prefix step is `st(Subplot, Start, Above)`, sent in `regia_start(Cast, Prefix, Args)`. Each `Above` is the set of members that rank above, per item, through the relations chained (chapter 32). `regia/agent.asl`'s Giving records gain a `Seq`, and `regia/director.asl` keeps `regia_start_seq`, `regia_phase_seq` and `regia_lines_seq`. A neutral alternative gets no `temper` annotation (chapter 14). Directors keep `regia_rank(Level, Pos)`.
+  - **`explain precedence` (M8):** chapter 13's layout: candidates by depth, `unordered:` groups decided by the Selection function or "most recent", full stops, unreachable versus "may be shadowed", defaults left out, and the deciding Plot named.
 - M5–M6: the order of the chapters, and placing each of about 230 checks by the rule of *Where a check lives* (chapter 23).
 - M6: how Conformance cases are written to reach chapter 27's coverage, and who writes them.
 - M7: what stands in for Infrastructure ASL that isn't written. *Readable generated ASL* named every rule and Infrastructure plan generated code calls (chapters 28, 39, 40), so emit snapshots can be judged without them; whether `regia-core` ships a stub `agent.asl` is open.
@@ -72,6 +78,6 @@ Settled while charting:
 
 ## Out of scope
 
-- `regia-jason`, the Infrastructure ASL, `run` and behaviour cases: a later effort, since none can be tested alone.
+- `regia-jason`, the Infrastructure ASL, `run` and behaviour cases: a later effort, since none can be tested alone. This includes the ten recency behaviour cases of `13-plan-selection/`, `selectOption`'s steps (chapter 32), and the Trace's `by: RECENCY`, `in`, and a Subplot `STARTED` entry's `parent` and `start` (chapters 34, 35), which the runtime writes.
 - `edit` and `regia-wasm`: the Visual Editor's effort.
 - Creating joiners with `.create_agent` in place of `regia.spawn_agent` (chapter 33): joining is later than 1.5. Raised in [Readable generated ASL](issues/13-readable-generated-asl.md).

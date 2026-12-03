@@ -136,7 +136,7 @@ DURING PLOT:
 A Random choice goes wherever a Statement goes. Here the banquet's Director has music played after one duel in three. The showcase's Director plays it after every duel.
 
 - It goes in any Body: a Playbook's Plans, a Director's Plans, inside an Option, an `IF` branch or a round of `FOR EACH`.
-- It never goes in a Role setup. A setup holds only `ASSIGN`, `LEARN` and `PURSUE`, the same Statements for every Agent of the Role. Its Expressions can roll, once per Agent (*Random starting values*, below).
+- It never goes in a Role setup. A setup holds only `ASSIGN`, `RECORD` and `PURSUE`, the same Statements for every Agent of the Role. Its Expressions can roll, once per Agent (*Random starting values*, below).
 - It is a Statement, so it never stands in a Context or a condition. A roll does (next section).
 
 **Checks**
@@ -219,7 +219,7 @@ Nobody decides who the Poisoner is, the Director included. `1 OF Guest` draws on
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
 WHEN scandal(ME), FROM peer ?speaker:
-    SHIFT sympathy BY -0.2
+    SHIFT sympathy BY -20%
     TELL 50% OF peer wronged(ME, ?speaker)
     PURSUE resent(?speaker)
 ```
@@ -244,9 +244,9 @@ Spec: chapter 15, *Counts and fractions*. For a Subplot's casting, chapter 17.
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 ROLE Guest:
-    LEARN purse(RANDOM(5, 20))           # rolled for each Guest
-    LEARN craves(roast)
-    LEARN craves(pie)
+    RECORD purse(RANDOM(5, 20))          # rolled for each Guest
+    RECORD craves(roast)
+    RECORD craves(pie)
     PURSUE take_seat
 ```
 
@@ -254,7 +254,7 @@ ROLE Guest:
 ```regia
 KIND noble, PLAYS Guest:
     COUNT 6
-    bravery AT RANDOM(0.2, 0.8)
+    bravery AT RANDOM(-0.6, 0.6)
     sympathy AT RANDOM(0, 0.8)
     aggressiveness AT RANDOM(-0.4, 0.4)
 ```
@@ -263,13 +263,13 @@ A Role setup is the same Statements for every Agent of the Role, and its Express
 
 - A setup's roll is made once per Agent, each time the setup runs for one. It follows the usual rule for a roll's kind: `RANDOM(5, 20)` is whole.
 - A starting Propensity value is always a decimal, however its bounds are written. `sympathy AT RANDOM(0, 0.8)` is any sympathy from 0 to 0.8, and `aggressiveness AT RANDOM(-1, 1)` would be any aggressiveness from -1 to 1, not one of three.
-- Its bounds are literals, within [0, 1] for a Trait and [-1, 1] for a Mood.
+- Its bounds are literals or percentages, within [-1, 1] for a Trait and a Mood alike.
 - Instancing draws values and never Roles. Every Agent of a kind plays every Role of the kind. Five Guests of whom two are drunk are two kinds; a random part of a Role is drawn by a Plot (above).
 
 **Checks**
 
-- `RANDOMLY`, `IF` or any Statement other than `ASSIGN`, `LEARN` or `PURSUE` in a setup → `R16_02-wrong-statement-in-setup`
-- A Propensity's value or `RANDOM` bound that isn't a literal, or lies outside its range → `R21_07-wrong-propensity-value`
+- `RANDOMLY`, `IF` or any Statement other than `ASSIGN`, `RECORD` or `PURSUE` in a setup → `R16_02-wrong-statement-in-setup`
+- A Propensity's value or `RANDOM` bound that isn't a literal or a percentage, or lies outside [-1, 1] → `R21_07-wrong-propensity-value`
 
 Spec: chapter 16. For Propensity values, chapter 21, *Agent kinds*; for Traits and Moods, chapter 14.
 
@@ -324,7 +324,7 @@ A Random choice never fails a Plan by itself. Every Weight at 0 runs nothing and
 
 ### Precedence and Labels
 
-The Selection function, which picks among Suits alternatives by an Agent's Propensities, is not one of the language's draws. It is the Target's, and a run that uses it plays again only given the same Mood history. `TIES` between Plans with no `SUITS` falls back to name order, never to chance. Variety by temperament is a `SUITS` Label; variety by chance is `RANDOMLY`. (*Precedence and Labels*)
+The Selection function, which picks among Suits alternatives by an Agent's Propensities, is not one of the language's draws. It is the Target's, and a run that uses it plays again only given the same Mood history. Candidates the relations leave unordered, with no `SUITS` among them, go to the most recent, never to chance. Variety by temperament is a `SUITS` Label; variety by chance is `RANDOMLY`. (*Precedence and Labels*)
 
 ### Playbooks and Roles
 

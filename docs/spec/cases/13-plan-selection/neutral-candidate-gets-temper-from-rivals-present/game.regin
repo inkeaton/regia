@@ -1,0 +1,12 @@
+#! case: an unlabelled candidate pooled with a SUITS one is neutral on the Propensities named by the candidates still in the running, not by one precedence removed
+#! rule: chapter 13, Candidates the relations leave unordered
+#! rule: chapter 14, Suits alternatives
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1
+    bravery AT 0
+    greed AT 100%

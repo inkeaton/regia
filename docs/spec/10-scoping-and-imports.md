@@ -69,10 +69,10 @@ Decided in the ticket *The Vocabulary and the game* (`.scratch/regia-revision/is
 GAME CUE   food_served, insult_heard(speaker)
 GAME FACT  hungry, door_open
 CUE        scandal(person)          # told between Agents
-FACT       on_duty                  # learned and told by Agents
+FACT       on_duty                  # recorded and told by Agents
 ```
 
-- A `FACT` or `CUE` declared with **`GAME`** in front is a **game item**: the game produces it. Every other Fact and Cue is produced only by the Program itself: `LEARN`, `UPDATE`, `TELL`, `SIGNAL`, `END PLOT WITH` and `FAIL WITH`.
+- A `FACT` or `CUE` declared with **`GAME`** in front is a **game item**: the game produces it. Every other Fact and Cue is produced only by the Program itself: `RECORD`, `UPDATE`, `TELL`, `SIGNAL`, `END PLOT WITH` and `FAIL WITH`.
 - `GAME` says where an item comes from and nothing else. Plans test, react to and tell a game item like any other: `GIVEN hungry`, `WHEN food_served:`, `TELL Guest food_served` (a told game Cue is the same Cue, chapter 07).
 - **Only a game item comes from the game.** A game message for a Fact or Cue not declared `GAME` is dropped by the Target, with a Trace warning.
 - `GAME` goes on `FACT` and `CUE` only (`R10_16-game-on-wrong-declaration`). A `GOAL` never comes from the game. An `ACTION` is split by its External name instead (below).
@@ -109,7 +109,7 @@ PLAYBOOK Greeter:
     WHEN arrived(?p):
         GIVEN NOT already_greeted(?p): PURSUE greet(?p)
 
-    TO greet(?p): DO wave(?p). LEARN already_greeted(?p)
+    TO greet(?p): DO wave(?p). RECORD already_greeted(?p)
 ```
 
 - `FACT` may be declared **inside a `PLAYBOOK` or `PLOT`** Block. `GOAL` and `CUE` may be declared inside a `PLAYBOOK` only. `ACTION` may not be local: it is the game's interface and stays at file level.
@@ -119,7 +119,7 @@ PLAYBOOK Greeter:
 - A local item has **no External name** (no `AS`) and is never `GAME`.
 - **No shadowing**: a local name that matches any name the file can see is an error. Two different Playbooks may each declare the same local name; those are two different items.
 - A local Fact or Goal is **private to its Playbook**, or to its Plot's Director, even on an Agent that runs other Playbooks. Another Playbook on the same Agent can't test, change or react to it.
-- Local Facts and local Cues **never come from the game**. Only the Playbook's own `LEARN`, `FORGET` and `UPDATE` touch a local Fact, and only the Playbook's own `TELL` sends a local Cue.
+- Local Facts and local Cues **never come from the game**. Only the Playbook's own `RECORD`, `FORGET` and `UPDATE` touch a local Fact, and only the Playbook's own `TELL` sends a local Cue.
 - Local Facts and Goals **can't be sent**: `TELL`, `ASK … TO` or `SIGNAL` with one is an error, because nothing outside the Playbook can name it.
 - A local Cue **can be told** (below).
 - **When a Playbook is taken away**, its local Facts stay but no Plan can see them. They are there again if the Playbook is given back, so `already_greeted` survives. A Playbook that wants one gone forgets it in its `WHEN REMOVED:` Plan (chapter 15). Local Goals being pursued are dropped, since their recipes are gone; their `DROPPED` and `ENDED` Plans still run (chapter 15, *Taking a Playbook away*).

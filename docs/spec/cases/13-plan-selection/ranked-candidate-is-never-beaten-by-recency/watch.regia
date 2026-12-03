@@ -1,0 +1,31 @@
+GAME CUE poke
+GAME CUE give_alpha
+GAME CUE give_beta
+GAME CUE give_charlie
+ACTION act_alpha, act_beta, act_charlie
+
+PLAYBOOK Alpha:
+    WHEN poke:
+        DO act_alpha
+
+PLAYBOOK Beta:
+    WHEN poke:
+        DO act_beta
+
+PLAYBOOK Charlie:
+    WHEN poke:
+        DO act_charlie
+
+PLOT Watch:
+    ROLE Guard
+
+    PRECEDENCE:
+        Charlie OVER Alpha
+
+    DURING PLOT:
+        WHEN give_alpha:
+            ASSIGN Alpha TO Guard
+        WHEN give_beta:
+            ASSIGN Beta TO Guard
+        WHEN give_charlie:
+            ASSIGN Charlie TO Guard

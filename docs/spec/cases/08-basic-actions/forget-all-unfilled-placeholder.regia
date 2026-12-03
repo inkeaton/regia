@@ -1,0 +1,9 @@
+#! case: a named Placeholder in a FORGET ALL pattern must already be filled
+#! rule: R08_10-unfilled-placeholder-in-forget-all
+
+FACT wager(bettor, stake)
+CUE bet_closed(bettor)
+
+PLAYBOOK Bookmaker:
+    WHEN bet_closed(?who):
+        FORGET ALL wager(?who, ?stake)    #! error R08_10-unfilled-placeholder-in-forget-all

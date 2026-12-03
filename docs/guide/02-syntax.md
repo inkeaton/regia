@@ -116,7 +116,7 @@ ACTION hall.music.fanfare AS play_fanfare
 ```regia
 KIND knight, PLAYS Guest, Guard:
     COUNT 1
-    bravery AT 0.8
+    bravery AT 0.6
 ```
 
 `hall.music.fanfare` is one name, the game's, and `0.8` is one number. The space after a `.` is therefore part of the syntax: `DO stand_up.SIGNAL insult_thrown(?who)` reads as one Action named `stand_up.SIGNAL`, which is an error. The Transpiler sees the keyword inside the name and suggests the space.
@@ -134,7 +134,7 @@ Spec: chapter 01.
 A `;` closes the innermost open Inline block, and the line goes on in the Block around it. With `.` and `;` a whole Plan fits on one line. The `hit` Plan of [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia):
 
 ```regia
-WHEN hit, FROM opponent, SHIFTS aggressiveness BY 0.1: GIVEN stamina(?now) AND ?now > 1: UPDATE stamina(?now) TO stamina(?now - 1); GIVEN stamina(?now): FORGET stamina(?now). DO drop_sword. TELL opponent yielded
+WHEN hit, FROM opponent: GIVEN stamina(?now) AND ?now > 1: SHIFT aggressiveness BY 0.1. UPDATE stamina(?now) TO stamina(?now - 1); GIVEN stamina(?now): SHIFT aggressiveness BY 0.1. FORGET stamina(?now). DO drop_sword. TELL opponent yielded
 ```
 
 The `;` closes the first `GIVEN`, so the second `GIVEN` is back in the Plan's body, next to the first. Without it, the second `GIVEN` would be a Statement of the first. The `;` that would close the second `GIVEN` and the Plan is left out: the end of the line closes every open Inline block.
@@ -142,8 +142,8 @@ The `;` closes the first `GIVEN`, so the second `GIVEN` is back in the Plan's bo
 | We write | It means |
 |---|---|
 | `IF stamina(?): DO lunge` | An Inline block, closed by the end of the line. |
-| `IF grudge(?who, ?size): UPDATE …; ELSE: LEARN grudge(?who, 1)` | On one line, the `;` before `ELSE` is needed. |
-| `IF grudge(?who, ?size): UPDATE …` then `ELSE: LEARN …` on the next line | No `;` needed. `IF` and `ELSE` have no special case. |
+| `IF grudge(?who, ?size): UPDATE …; ELSE: RECORD grudge(?who, 1)` | On one line, the `;` before `ELSE` is needed. |
+| `IF grudge(?who, ?size): UPDATE …` then `ELSE: RECORD …` on the next line | No `;` needed. `IF` and `ELSE` have no special case. |
 | `IF stamina(?): DO lunge; TELL opponent hit` | After the `;` we are back outside. `TELL` runs whether or not the `IF` held. |
 | `IF stamina(?now): IF ?now > 1: DO lunge;; TELL opponent hit` | Each `;` closes one Block. `TELL` is outside both `IF`s. |
 
@@ -193,7 +193,7 @@ Spec: chapter 01.
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
-WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.8:
+WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.6:
     DO stand_up
     SIGNAL insult_thrown(?who)
 ```
@@ -203,7 +203,7 @@ A header or a Statement has a core and, after it, optional clauses:
 - The core is the head keyword, the item it needs, and that item's complements. A complement finishes a single word and has no `,` before it: `SHIFT m BY n`, `UPDATE f TO f2`, `FINISHED WITH r`. Here the core is `WHEN insulted`.
 - A clause applies to the whole header or Statement, and is always written `, KEYWORD …`. Here there are two, `, FROM peer ?who` and `, SUITS …`. Other clauses are `, WEIGHT`, `, RANDOMLY`, `, WITHOUT WAITING`, `, UNTIL`, `, MAPPING`.
 - A list separates its items with `,` too: the Propensities of `SUITS`, arguments, `EXCEPT ?offended, ?offender`, `PLAYS Guest, Guard`.
-- The word after a `,` tells which it is: a clause keyword starts a clause, and anything else is the next item of the list. No list item may start with a clause keyword. A list ends at the first token that can't be one of its items: here `bravery AT 0.8` is the second Propensity, and the `:` ends the list. `MAPPING Guest EXCEPT ?offended, ?offender AS Spectator` ends its list at `AS`, the next word of the core.
+- The word after a `,` tells which it is: a clause keyword starts a clause, and anything else is the next item of the list. No list item may start with a clause keyword. A list ends at the first token that can't be one of its items: here `bravery AT 0.6` is the second Propensity, and the `:` ends the list. `MAPPING Guest EXCEPT ?offended, ?offender AS Spectator` ends its list at `AS`, the next word of the core.
 - Clauses come in any order, each at most once unless its chapter allows more. The Visual Editor and formatters write them in the order their chapter lists them.
 - A clause keyword with no `,` before it is an error whose hint adds the comma: `WHEN insulted FROM peer:` is `WHEN insulted, FROM peer:`. The same word may introduce the required item as part of the core, with no comma: `WAIT UNTIL on_plate(?)` waits for the condition, and `WAIT 1 MINUTE, UNTIL on_plate(?)` adds a limit to a Duration.
 - A `,` never joins conditions. Conditions that must both hold are joined with `AND`, alternatives with `OR`. `AND` and `OR` never join list items: `SUITS sympathy AT -0.5, bravery AT 0.8`, not `… AND …`.
@@ -247,11 +247,12 @@ Spec: chapter 01. For Options, chapter 09.
 ```regia
 PRECEDENCE:
     Keeping_watch OVER NobleSocializing ON scandal   # a knight on duty is a Guard first
-    Dining TIES NobleSocializing ON insulted         # over dinner, temper decides
+    SELF OVER HonorDuel ON scandal                   # gossip and guard duty come before hushing
     HonorDuel OVER Poisoning
+    # Dining and NobleSocializing stay unordered on insulted: over dinner, temper decides
 
 #[
-    Counting by hand. The Director learns `seated` and `finished` from the
+    Counting by hand. The Director records `seated` and `finished` from the
     Guests' Signals and compares them with the number of Guests still here.
     A Guest who leaves sends no Signal, so the `LEFT` Plan forgets it and
     counts again. In Regia 2.0 a Quota Trigger does all of this.
@@ -338,11 +339,11 @@ Spec: chapter 02.
 
 ## Allowing a warning: `#@allow`
 
-Suppose `Hosting` had a Plan for `idle`, as `NobleSocializing` does. `RoyalBanquet` gives both and orders neither against the other, so the build warns that the two are ordered only by name. The writer knows the king plays no Guest and never holds both, and answers in the source:
+Suppose `Dining` is being reworked: a new catch-all `WHEN have_dinner FAILED` goes first, and the old `WHEN have_dinner FAILED WITH no_food` stays below it until the new one has been tried. The build warns that the old Plan can never run. The writer knows, and answers in the source:
 
 ```regia
-#@allow: R13_05-competition-ordered-by-name
-PLAYBOOK Hosting:
+#@allow: R13_07-unreachable-trigger-block
+PLAYBOOK Dining:
     ...
 ```
 
@@ -390,7 +391,7 @@ Keywords are written in capitals, and for them case matters. An all-caps word th
 - Every retired keyword stays reserved, so the parser can name its new spelling (next section). Only the exact all-caps spelling is blocked.
 - Words of Regia 1.0, of earlier drafts and of the primer (`BELIEVE`, `ACHIEVE`, `PRIORITY`, `WORLD` and the like) are not words of the language and are not reserved.
 
-A keyword has one meaning wherever it is written. A reader who knows one use of `FROM` can predict the others. The few closed exceptions are `TO` as a destination in `ASSIGN … TO` and `UPDATE … TO` (elsewhere it introduces a Goal), `BY` as the amount of `SHIFT` and `SHIFTS` (elsewhere it names who did something), and `RANDOMLY` as both the head of a Random choice and a Pick clause.
+A keyword has one meaning wherever it is written. A reader who knows one use of `FROM` can predict the others. The few closed exceptions are `TO` as a destination in `ASSIGN … TO` and `UPDATE … TO` (elsewhere it introduces a Goal), `BY` as the amount of `SHIFT` (elsewhere it names who did something), and `RANDOMLY` as both the head of a Random choice and a Pick clause.
 
 **Checks**
 
@@ -428,7 +429,7 @@ A Transpiler for Regia 1.5 still parses every construct of 2.0. If a Program use
 - a quantity after `FROM` or `BY`, which makes a Quota Trigger, and `SENT`;
 - `JOINED`.
 
-`WHEN EXITED, BY PARENT:` and the `BY` of `SHIFT` and `SHIFTS` are not a Goal's ending, and are in 1.5.
+`WHEN EXITED, BY PARENT:` and the `BY` of `SHIFT` are not a Goal's ending, and are in 1.5.
 
 > **In 2.0** these constructs build, and the error is retired with its number kept. A Program that builds in 1.5 builds in 2.0 and does the same thing there. Spec chapter 01, *A word of Regia 2.0 in a 1.5 build*, and the chapters of each construct (05, 18, 19, 20).
 
@@ -460,10 +461,10 @@ Imports are Statements like any other, one per line, and come first in a file, a
 ```regia
 KIND hothead, LIKE noble:
     COUNT 2
-    bravery AT 0.9
+    bravery AT 0.8
     sympathy AT -0.4
     aggressiveness AT RANDOM(0.6, 1)
-    LEARN grudge(percival, 2)                # every hothead has a score to settle with Sir Percival
+    RECORD grudge(percival, 2)               # every hothead has a score to settle with Sir Percival
 ```
 
 ```regia
@@ -478,7 +479,7 @@ Options are where Inline blocks and `PASS` show most. `RANDOMLY:` is a Block hea
 
 ### Precedence and Labels
 
-A header with several Labels is the longest line a Playbook has, and the commas between its clauses are where it wraps onto continuation lines. The warning that `#@allow` most often answers, an order by name between Playbooks never held together, is in *Precedence and Labels*.
+A header with `FROM` and a `SUITS` naming several Propensities is the longest line a Playbook has, and the commas between its clauses are where it wraps onto continuation lines. The warning that `#@allow` most often answers, an order by name between Playbooks never held together, is in *Precedence and Labels*.
 
 ### The Transpiler
 

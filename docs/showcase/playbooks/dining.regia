@@ -13,7 +13,7 @@ PLAYBOOK Dining:
         ELSE:
             SIGNAL finished_eating           # not hungry tonight: nothing to count on
 
-    WHEN hungry LEARNED:
+    WHEN hungry RECORDED:
         GIVEN NOT sated AND NOT PURSUING have_dinner:
             PURSUE have_dinner, WITHOUT WAITING
 
@@ -32,7 +32,7 @@ PLAYBOOK Dining:
                 FORGET on_plate(?dish)
         # no ELSE: hungry with no seat, have_dinner fails at once
 
-    WHEN have_dinner REACHED: LEARN sated
+    WHEN have_dinner REACHED: RECORD sated
 
     # Full before the plate is empty: push away what is left.
     WHEN have_dinner DROPPED:
@@ -42,7 +42,8 @@ PLAYBOOK Dining:
 
     WHEN have_dinner FAILED WITH no_food:
         PURSUE make_do, WITHOUT WAITING      # the fallback
-    WHEN have_dinner FAILED, SHIFTS sympathy BY -0.3:
+    WHEN have_dinner FAILED:
+        SHIFT sympathy BY -0.3
         DO complain
 
     WHEN have_dinner ENDED: SIGNAL finished_eating
@@ -62,12 +63,12 @@ PLAYBOOK Dining:
         GIVEN sated:
             DO push_away(?dish)
         ELSE:
-            LEARN on_plate(?dish)
+            RECORD on_plate(?dish)
 
     WHEN sold_out(?dish), FROM waiter:
         FORGET craves(?dish)
 
-    # An insult over dinner. RoyalBanquet ties this with NobleSocializing: a mild Guest may just keep eating.
+    # An insult over dinner. RoyalBanquet leaves this unordered with NobleSocializing: a mild Guest may just keep eating.
     WHEN insulted, SUITS aggressiveness AT -0.5:
         GIVEN PURSUING have_dinner:
             DO sip_wine

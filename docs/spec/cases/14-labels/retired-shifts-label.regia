@@ -1,0 +1,13 @@
+#! case: a Mood is changed by the SHIFT Statement; the SHIFTS Label is a retired spelling
+#! rule: R14_13-retired-shifts-label
+
+MOOD sympathy, aggressiveness
+CUE insult_heard
+FACT hates(person)
+ACTION complain, toast(person)
+
+PLAYBOOK Noble:
+    WHEN insult_heard, SHIFTS sympathy BY -0.1:      #! error R14_13-retired-shifts-label
+        GIVEN hates(host), SHIFTS aggressiveness BY 0.2: DO complain.     #! error R14_13-retired-shifts-label
+        ELSE: SHIFT sympathy BY -0.1, aggressiveness BY -0.1. DO toast(host)
+

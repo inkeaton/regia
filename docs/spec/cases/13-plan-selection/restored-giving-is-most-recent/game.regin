@@ -1,0 +1,9 @@
+#! case: a Giving set aside and given back is an ASSIGN made now, so it becomes the most recent
+#! rule: chapter 13, Defaults
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

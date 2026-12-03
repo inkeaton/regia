@@ -1,0 +1,12 @@
+# The guard's bravery is 0 and its greed 1.
+# Beta ranks above Charlie, so Alpha and Beta go to the Selection function.
+# Alpha is neutral on bravery only: it fits perfectly, Beta is 0.5 away.
+# Neutral on greed too, Alpha would have been 1 away and lost.
+> start
+> cue link give_alpha
+> cue link give_charlie
+> cue link give_beta
+guard_1: GIVE Beta TO guard_1 AS Guard IN director:Watch
+> cue guard_1 poke
+guard_1: PLAN Alpha: WHEN poke IN director:Watch OVER Beta: WHEN poke IN director:Watch, Charlie: WHEN poke IN director:Watch BY SUITS
+guard_1: DO act_alpha

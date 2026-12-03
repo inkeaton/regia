@@ -1,0 +1,9 @@
+#! case: of two Playbooks the relations leave unordered, the one the Agent received last runs, and giving one again makes it the most recent
+#! rule: chapter 13, Defaults
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

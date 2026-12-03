@@ -1,0 +1,23 @@
+GAME CUE poke
+GAME CUE give_beta_alpha
+GAME CUE give_alpha_beta
+ACTION act_alpha, act_beta
+
+PLAYBOOK Alpha:
+    WHEN poke:
+        DO act_alpha
+
+PLAYBOOK Beta:
+    WHEN poke:
+        DO act_beta
+
+PLOT Watch:
+    ROLE Guard
+
+    DURING PLOT:
+        WHEN give_beta_alpha:
+            ASSIGN Beta TO Guard
+            ASSIGN Alpha TO Guard
+        WHEN give_alpha_beta:
+            ASSIGN Alpha TO Guard
+            ASSIGN Beta TO Guard

@@ -9,7 +9,7 @@ A knight sits at the banquet holding `Keeping_watch` three times over: from its 
 | `REMOVE`, a Phase left, a Staging ending | `regia_take`, `regia_set_aside`, `regia_take_phase` or `regia_end_staging`, and a closing on the Agent |
 | a Playbook Role, `PLAYS`, `FROM host` | `regia_plays`, read through every Giving the Agent holds |
 | `WHEN ASSIGNED`, `WHEN REMOVED` | plans for `regia_assigned(p)` and `regia_removed(p)` |
-| `PRECEDENCE` | levels worked out at build time, a `Rank` on each Giving, an annotation on each plan |
+| `PRECEDENCE` | tables worked out at build time, a `Rank` and an age on each Giving, an annotation on each plan |
 | which plan runs | `selectOption` in `regia.RegiaAgent` and `regia.DirectorAgent` |
 
 No Transpiler exists yet, so every line of ASL below was put together by hand from the spec. Plan labels are `regia_plan__<owner>__<n>`, and their numbers mean nothing here. How a Plan's Body becomes ASL is in *Jason: Plans and Goals*; the Role files and their includes are in *Jason: the Build*; what a Director does with Phases and Stagings is in *Jason: Directors and Stagings*.
@@ -67,8 +67,8 @@ WHEN have_dinner ENDED: SIGNAL finished_eating
 ```
 
 ```asl
-regia_is_given(P) :- regia_given(P, _, _, _, _, _).                                    // in regia/agent.asl
-regia_given_or_closing(P, C) :- regia_is_given(P) | regia_closing(C, P, _, _, _, _, _).
+regia_is_given(P) :- regia_given(P, _, _, _, _, _, _).                                 // in regia/agent.asl
+regia_given_or_closing(P, C) :- regia_is_given(P) | regia_closing(C, P, _, _, _, _, _, _).
 
 @regia_plan__dining__11[regia_rank(dining, ended(have_dinner), 0)]
 +!regia_ended(have_dinner, _, _, Regia_closing)
@@ -85,7 +85,7 @@ Spec: chapter 29, *The guard*. For the ending goals, chapter 40.
 Each Giving an Agent holds is one belief:
 
 ```
-regia_given(Playbook, Director, Target, Rank, Bindings, Until)
+regia_given(Playbook, Director, Target, Rank, Bindings, Until, Seq)
 ```
 
 | Argument | Holds |
@@ -93,35 +93,46 @@ regia_given(Playbook, Director, Target, Rank, Bindings, Until)
 | `Playbook` | the Playbook's Jason name: `nobleSocializing` |
 | `Director` | the giving Director's Jason agent name, taken from the message's `source`. It is also the Staging's identity: each Staging is a Director agent of its own |
 | `Target` | `role(guest)` for a Giving to a Role, whole, counted, with `EXCEPT` or from a Role setup; `role(cast)` for `CAST` in the same forms; `agent(Name)` for a Giving to `?who` |
-| `Rank` | where this Giving ranks: a path of levels from the Root Plot down (*The Rank of a Giving*, below) |
+| `Rank` | where this Giving ranks: a path of steps from the Root Plot down, each naming a member of a Plot and what ranks above it (*The Rank of a Giving*, below) |
 | `Bindings` | one `bind(Role, Binding)` per Playbook Role: `live(PlotRole, Except)` for a whole-Role Mapping, `fixed([…])` for a counted pick or `MAPPING ?who` |
 | `Until` | `staging` for a Giving that lasts until taken away or the Staging ends; `phase(feast)` for one made for a Phase, by the Phase's setup or with `UNTIL EXITED` |
+| `Seq` | the Giving's age: the Agent's own count of the Givings it has received, from `regia_given_seq(N)`, taken when the Giving arrives. A larger `Seq` is more recent |
 
 The knight `percival`, late in the feast, with `Poisoning` running and a duel won:
 
 ```asl
 regia_given(courtesy, regia_director__royalBanquet, role(cast),
-            [lv(2, [when(scandal)-0]), 0], [bind(host, live(host, []))], staging).
+            [pb(courtesy, on([honorDuel, poisoning], [when(scandal)-[]]))],
+            [bind(host, live(host, []))], staging, 1).
 regia_given(keeping_watch, regia_director__royalBanquet, role(guard),
-            [lv(2, [when(scandal)-0]), 3], [], staging).
+            [pb(keeping_watch, on([honorDuel, poisoning], [when(scandal)-[]]))],
+            [], staging, 2).
 regia_given(nobleSocializing, regia_director__royalBanquet, role(guest),
-            [lv(2, [when(scandal)-0]), lv(4, [when(insulted)-1])], [bind(peer, live(guest, []))], staging).
+            [pb(nobleSocializing, on([honorDuel, poisoning], [when(scandal)-[keeping_watch]]))],
+            [bind(peer, live(guest, []))], staging, 3).
 regia_given(dining, regia_director__royalBanquet, role(guest),
-            [lv(2, [when(scandal)-0]), 1], [bind(waiter, live(servant, []))], phase(feast)).
+            [pb(dining, on([honorDuel, poisoning], [when(scandal)-[]]))],
+            [bind(waiter, live(servant, []))], phase(feast), 4).
 regia_given(keeping_watch, regia_director__poisoning, role(watchman),
-            [lv(1, [when(scandal)-2]), 0, 0], [], staging).
+            [st(poisoning, 1, on([honorDuel], [when(scandal)-[honorDuel, courtesy, hosting, keeping_watch,
+                                                               nobleSocializing, dining, serving]])),
+             pb(keeping_watch, [])],
+            [], staging, 5).
 regia_given(keeping_watch, regia_director__royalBanquet, agent(percival),
-            [lv(2, [when(scandal)-0]), 3], [], staging).
+            [pb(keeping_watch, on([honorDuel, poisoning], [when(scandal)-[]]))],
+            [], staging, 7).
 ```
 
 - `Courtesy` comes from the `CAST:` setup. Its `host` is filled by the Plot's `Host` by name, which is a whole-Role binding like any `MAPPING Host AS host`.
 - `Dining` comes from `feast`'s Guest setup, so it carries `phase(feast)`. `NobleSocializing` was given in a `WHEN ENTERED` of `reception` with no `UNTIL EXITED`, so it carries `staging` and outlasts the reception.
 - `Keeping_watch` has no Roles, so its `Bindings` is `[]`.
 - The last line is `ASSIGN Keeping_watch TO ?winner`. It sits next to the Guard setup's Giving, same Playbook, same Director, another Target. `REMOVE Keeping_watch FROM Guard` would leave it, and `REMOVE Keeping_watch FROM ?winner` would take only it.
+- The `Seq`s follow the order the knight received its Givings: the `CAST` setup, then the Guard setup, at the start; `reception`; `feast`'s setup; `Poisoning`'s Watchman setup. The missing 6 was the duel's `Duelling`, taken when the duel ended.
 
 There is no Giving id. A Giving is told apart by Playbook, Director, Target and `Until`:
 
-- The same `ASSIGN` running again with the same bindings makes the same belief, which Jason keeps once. Givings that differ only in bindings or rank are two beliefs, and add up.
+- The same `ASSIGN` running again with the same bindings makes the same belief: only its `Seq` changes, so giving a Playbook again makes it the most recent. Givings that differ only in bindings or rank are two beliefs, and add up.
+- `Seq` is an age, not an identity. Nothing matches on it: taking away, setting aside and every reader ignore it, and only `selectOption` reads it.
 - Taking away matches on Playbook, Director and Target, and removes every match at once. That is what `REMOVE` means.
 - `Until` is an argument and not an annotation. Jason merges the annotations of equal literals, so a Plot-long Giving and an identical `UNTIL EXITED` one would become one belief, and leaving the Phase would take both.
 - A target "that includes `Guest`" is `role(guest)`, or `role(cast)` while the Agent plays `Guest` in that Director's cast. `agent(Name)` never includes a Role.
@@ -141,10 +152,10 @@ WHEN Poisoning FINISHED WITH poisoner_caught(?culprit):
 `REMOVE … FROM Guest ?who` takes one Agent out of Givings that go on for every other Guest, and `ASSIGN … TO Guest ?who` gives it back with the same bindings. The Director doesn't keep counted Givings or setup Givings, so the Agent keeps what it lost, unchanged, in a second belief:
 
 ```
-regia_aside(Playbook, Director, Target, Rank, Bindings, Until)
+regia_aside(Playbook, Director, Target, Rank, Bindings, Until, Seq)
 ```
 
-- `regia_set_aside` moves every matching `regia_given` to `regia_aside`. `regia_restore` moves them back.
+- `regia_set_aside` moves every matching `regia_given` to `regia_aside`, unchanged. `regia_restore` moves them back with a new `Seq`: giving back is an `ASSIGN` made now, so the restored Giving is the most recent.
 - The guard and every reader ignore `regia_aside`. The caught Poisoner had one Giving of `NobleSocializing`; with it set aside, the Playbook closes as on any take, and `REMOVED` fires. Restoring it fires `ASSIGNED`.
 - A full take clears what was set aside too: `REMOVE … FROM Guest`, `REMOVE … FROM CAST`, the Phase being left, the Staging ending. After those there is nothing left to give back.
 - An Agent that leaves is dropped from the `fixed` lists of `regia_aside` as from those of `regia_given`.
@@ -169,13 +180,15 @@ The Director gives and takes away with `achieve` messages. The Agent handles eac
 // RoyalBanquet's Director, entering reception, for each Agent playing Guest
 .send(noble_1, achieve,
       regia_give(nobleSocializing, role(guest),
-                 [lv(2, [when(scandal)-0]), lv(4, [when(insulted)-1])],
+                 [pb(nobleSocializing, on([honorDuel, poisoning], [when(scandal)-[keeping_watch]]))],
                  [bind(peer, live(guest, []))], staging))
 
 // the Agent, in regia/agent.asl
 @regia_give[atomic]
 +!regia_give(P, T, R, B, U)[source(D)] : regia_playbook(P)
-   <- +regia_given(P, D, T, R, B, U)
+   <- // S is the next number of regia_given_seq(N)
+      // an identical regia_given(P, D, T, R, B, U, _) is replaced: only its Seq changes
+      +regia_given(P, D, T, R, B, U, S)
       // if P was neither held nor closing just before: !!regia_assigned(P)
 +!regia_give(P, _, _, _, _)[source(D)]
    <- // Trace warning: P isn't in this Agent's files; the Giving is ignored
@@ -183,7 +196,8 @@ The Director gives and takes away with `achieve` messages. The Agent handles eac
 
 - `regia_give` carries the record without the Director. The Agent adds `D` from `source`, so no argument can make a Giving look as if another Director made it.
 - `regia_playbook(P)` is the Role file's list of the Playbooks it includes. A `regia_give` for any other Playbook is a Transpiler bug, not our error: the Agent writes a Trace warning and ignores it.
-- A Playbook given twice keeps both Givings.
+- A Playbook given twice keeps both Givings, and each competes on its own (*Leaves*, below).
+- The age follows the order the Givings were made. Jason keeps one sender's messages in order and handles messages and events first in, first out, and `regia_give` is atomic. So the `ASSIGN`s of one Body get their `Seq` in text order, the last one the most recent, with nothing extra sent. An agent class that overrode `selectMessage` or `selectEvent` would break this.
 
 The take-away plans, in outline:
 
@@ -226,7 +240,7 @@ Each plan that can take an Agent's last Giving of a Playbook goes on into a take
 - `Resent` is `true` when the Director has just resent a standing Giving whose written `EXCEPT` left `?who` out. That Giving arrived first, by per-sender order, so the Agent has nothing to warn about.
 - Every send goes through `regia.send`, which catches a recipient that has left and writes a Trace entry.
 
-> **In 2.0** a standing Giving reaches Agents that join later: the Director replays its standing record to each joiner, after its setups. Spec chapter 30, *Joining*. In 1.5 nobody joins, and the standing record serves only `REMOVE` and giving back.
+> **In 2.0** a standing Giving reaches Agents that join later: the Director replays its setups and its standing record to each joiner in the order the Staging made them, so the joiner ranks them as the members do. Spec chapter 30, *Joining*. In 1.5 nobody joins, and the standing record serves only `REMOVE` and giving back.
 
 **Checks**
 
@@ -243,8 +257,8 @@ Spec: chapter 29, *Messages between Director and Agent*, *What each Director Sta
 Every reader goes through one rule in `regia/agent.asl`, which holds for each Giving in effect:
 
 ```asl
-regia_holds(P, D, T, R, B, U) :- regia_given(P, D, T, R, B, U).
-regia_holds(P, D, T, R, B, U) :- regia_closing(_, P, D, T, R, B, U).
+regia_holds(P, D, T, R, B, U, S) :- regia_given(P, D, T, R, B, U, S).
+regia_holds(P, D, T, R, B, U, S) :- regia_closing(_, P, D, T, R, B, U, S).
 ```
 
 `regia_closing` is a closing's snapshot of the Givings it took (*The closing*, below). Outside a closing the two are the same. Inside one, a closing Plan speaks through the Givings as they were just before the take. Only the guard reads `regia_given` directly.
@@ -257,12 +271,12 @@ WHEN served(?dish), FROM waiter:
     GIVEN sated:
         DO push_away(?dish)
     ELSE:
-        LEARN on_plate(?dish)
+        RECORD on_plate(?dish)
 ```
 
 ```asl
 regia_plays(P, R, A) :-
-    regia_holds(P, D, _, _, B, _) & .member(bind(R, X), B) &
+    regia_holds(P, D, _, _, B, _, _) & .member(bind(R, X), B) &
     ( X = live(cast, Ex) & regia_cast(D, _, A) & not regia_excepted(D, Ex, A)
     | X = live(PR, Ex) & PR \== cast & regia_cast(D, PR, A) & not regia_excepted(D, Ex, A)
     | X = fixed(L) & .member(A, L) ).
@@ -302,8 +316,8 @@ the binding is `bind(peer, live(guest, [role(guard)]))`, and with `EXCEPT Guard,
 | `TELL 2 OF host f`, `ASK 50% OF host TO g` | the same pool, drawn by the Infrastructure plan `regia_draw` each time the Statement runs |
 | `?x PLAYS host`, `ME PLAYS host` | `regia_plays(p, host, X)`, the Agent itself left in |
 | `FROM host` | `regia_from_role(p, host, S)`, which is `regia_plays(p, host, S)`, on the Sender |
-| `FROM DIRECTOR` | `regia_from_director(p, S)`, which is `regia_holds(p, S, _, _, _, _)`, on the Sender |
-| precedence | `Rank` from `regia_holds`, the best per item (*`selectOption` in Agents*, below) |
+| `FROM DIRECTOR` | `regia_from_director(p, S)`, which is `regia_holds(p, S, _, _, _, _, _)`, on the Sender |
+| precedence | `Rank` and `Seq` from `regia_holds`, each Giving one leaf (*`selectOption` in Agents*, below) |
 
 > **In 2.0** a Quota Trigger over `host` in P counts against `regia_plays(p, host, _)`, and P starts counting as soon as it is given. Spec chapter 18 and chapter 33, *Quota counts*. A 1.5 Build has no Quota Triggers.
 
@@ -351,7 +365,7 @@ Spec: chapter 29, *Opening: `ASSIGNED`*. For the `regia_noop` plans, chapter 40.
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 WHEN finished_eating, FROM Guest ?g:
-    LEARN finished(?g)
+    RECORD finished(?g)
     IF COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3:     # three Guests in four
         ENTER farewell
 ```
@@ -364,7 +378,7 @@ Removing a Giving removes its record. If the Agent still holds another Giving of
 
 Each atomic plan that can take a last Giving is a take step. Leaving `feast` takes `Dining` from a Guest, and could take several Playbooks at once from an Agent that had several for the Phase. With `Ps` the Playbooks that lost their last Giving, still inside the atomic plan:
 
-1. Snapshot the Givings. Each removed `regia_given` of a Playbook in `Ps` becomes `regia_closing(C, P, D, T, R, B, U)`. Removed `regia_aside` records are not kept: they were not in effect. A Playbook that keeps another Giving isn't in `Ps`, and its removed records are just deleted.
+1. Snapshot the Givings. Each removed `regia_given` of a Playbook in `Ps` becomes `regia_closing(C, P, D, T, R, B, U, S)`, keeping its age. Removed `regia_aside` records are not kept: they were not in effect. A Playbook that keeps another Giving isn't in `Ps`, and its removed records are just deleted.
 2. Stop the Playbooks' running Plans: `regia.stop_playbook(C, Ps)`.
 3. Start the closing: `!!regia_close(C, Ps, Steps)`.
 
@@ -441,7 +455,7 @@ DURING farewell:
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
 WHEN REMOVED:
-    FOR EACH stamina(?left): FORGET stamina(?left)
+    FORGET ALL stamina(?)
 ```
 
 ```asl
@@ -466,122 +480,105 @@ A duel still running at `farewell` ends, and its Director sends `regia_end_stagi
 
 Spec: chapter 29, *Taking a Playbook away*. For the walker, chapter 40; for `regia_end_staging`, chapter 31; for the `giving` entry, chapter 34.
 
-## Levels
+## Tables
 
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 PRECEDENCE:
     Keeping_watch OVER NobleSocializing ON scandal   # a knight on duty is a Guard first
-    Dining TIES NobleSocializing ON insulted         # over dinner, temper decides
+    SELF OVER HonorDuel ON scandal                   # gossip and guard duty come before hushing
     HonorDuel OVER Poisoning
+    # Dining and NobleSocializing stay unordered on insulted: over dinner, temper decides
 ```
 
-[`plots/honor_duel.regia`](../showcase/plots/honor_duel.regia)
-```regia
-PRECEDENCE:
-    PARENT OVER SELF ON scandal          # gossip and guard duty come before hushing
-```
+At runtime the Infrastructure only looks members up in lists. The Transpiler turns each Plot's relations into a table that says, for every member, which members rank above it. The members are the Playbooks the Plot gives and its direct Subplots, by Plot name. `SELF` stands for each of the Plot's own Playbooks. A Director's own Plans get a table of their own (*Directors*, below).
 
-At runtime the Infrastructure only compares numbers. The Transpiler turns each Plot's relations into levels, 0, 1, 2, …, where lower wins. Each Plot gets two level tables:
-
-- the Staging table ranks its direct Subplots, by Plot name, and `SELF`;
-- the Playbook table ranks the Playbooks it gives.
-
-Each table is worked out once for every item named in an `ON` relation of that table, and once for every other item:
+Each table is worked out once for every item named in an `ON` relation, and once for every other item:
 
 1. Collect the relations that apply: those without `ON`, and those `ON` the item.
-2. Fold in each Subplot's `PARENT` relations, rewritten from the parent's side: `HonorDuel`'s `PARENT OVER SELF ON scandal` is `SELF OVER HonorDuel ON scandal` here. Where they contradict the parent's own relations, the parent's win.
-3. Add the defaults, every Subplot over `SELF`, one at a time, each only if what is already placed doesn't put `SELF` above that Subplot, directly or through a chain.
-4. Merge each `TIES` pair into one member. With no `SUITS` on either side the pair isn't really tied, and stays two members.
-5. Sort: repeatedly take the members nothing unplaced is above, and when several are free, the alphabetically first. The place at which a member is taken is its level. A merged pair shares one level.
+2. Add the defaults, each Subplot over each of the Plot's own Playbooks, one pair at a time, each only if what is already placed doesn't put that Playbook above that Subplot, directly or through a chain.
+3. Chain them: for each member, the set of members above it through any chain, members with no candidate included.
 
-`RoyalBanquet`'s Staging table, for `scandal` and for every other item:
+Nothing is sorted. Two members neither of which is in the other's set are unordered, and the choice between their candidates is made at runtime, by Propensities and recency.
+
+`RoyalBanquet`'s table:
 
 | Member | Every other item | `scandal` |
 |---|---|---|
-| `HonorDuel` | 0 | 1 |
-| `Poisoning` | 1 | 2 |
-| `SELF` | 2 | 0 |
+| `HonorDuel` | none | each own Playbook |
+| `Poisoning` | `HonorDuel` | `HonorDuel` and each own Playbook |
+| `NobleSocializing` | `HonorDuel`, `Poisoning` | `Keeping_watch` |
+| `Courtesy`, `Hosting`, `Keeping_watch`, `Dining`, `Serving` | `HonorDuel`, `Poisoning` | none |
 
-On most items only the defaults and `HonorDuel OVER Poisoning` apply, and both Subplots come before the banquet. On `scandal`, `SELF OVER HonorDuel` comes in from the duel, and together with `HonorDuel OVER Poisoning` it puts `SELF` above `Poisoning` as well. Both defaults are left out for that item.
+On most items only the defaults and `HonorDuel OVER Poisoning` apply, and both Subplots come before every own Playbook. On `scandal`, `SELF OVER HonorDuel` and `HonorDuel OVER Poisoning` put each own Playbook above `Poisoning` as well, so the `Poisoning` defaults are left out for that item. `Dining` and `NobleSocializing` are in neither one's set, on `insulted` or anywhere else: they are unordered.
 
-`RoyalBanquet`'s Playbook table:
+`HonorDuel` and `Poisoning` start no Subplots and write no relations, so every set in their tables is empty.
 
-| Playbook | Every other item | `insulted` |
-|---|---|---|
-| `Courtesy` | 0 | 0 |
-| `Dining` | 1 | 1 |
-| `Hosting` | 2 | 2 |
-| `Keeping_watch` | 3 | 3 |
-| `NobleSocializing` | 4 | 1 |
-| `Serving` | 5 | 4 |
-
-- On `scandal` the sort gives the same levels as on every other item: `Keeping_watch OVER NobleSocializing` agrees with the alphabet. The line still matters, since it makes the order the Plot's decision and silences the name-order warning.
-- On `insulted`, `Dining` and `NobleSocializing` both carry `SUITS`, so they merge and share level 1. The merged member is sorted under the first of its names.
-
-`HonorDuel` and `Poisoning` start no Subplots, so `SELF` is 0 in their Staging tables. Their Playbook tables are `Duelling` 0, `Wagering` 1, and `Keeping_watch` 0, `Scheming` 1, by name.
-
-- The conflict report prints these same tables, so what `regia explain … precedence` shows and what runs can't disagree.
-- Step 5 is what "name order" means. Comparing unordered pairs by name one at a time can't be done: with `C OVER A` and B ordered against neither, pairwise name order would put A over B and B over C, against the relation.
-- A Plot started from two parents has a level in each parent's Staging table, worked out with each parent's relations.
+- The conflict report prints what these same tables say, so what `regia explain … precedence` shows and what runs can't disagree.
+- A Plot started from two parents has a place in each parent's table, worked out with each parent's relations.
+- The sets travel inside the Ranks (below), so no Agent's files hold a table, and nothing about the tables is kept in Java.
 
 **Checks**
 
 - A cycle among the relations collected for an item → `R13_01-precedence-cycle`
-- A Subplot's relation dropped because its parent says the opposite → `R13_11-overridden-subplot-relation` (warning)
-- A competition ordered only by name → `R13_05-competition-ordered-by-name` (warning)
-- `TIES` with no `SUITS` on either side → `R13_08-ties-without-suits` (warning)
 
-Spec: chapter 32, *Levels: the order is worked out at compile time*. For the relations and defaults, chapter 13.
+Spec: chapter 32, *Tables: the relations are worked out at compile time*. For the relations and defaults, chapter 13.
 
 ## The Rank of a Giving
 
-A Giving's `Rank` is a path of levels from the Root Plot down. For a Giving of Playbook P by Staging G:
+A Giving's `Rank` is its place in the tree: a path of steps from the Root Plot down, one per table it passes through. For a Giving of Playbook P by Staging G:
 
 ```
-Rank = Prefix ++ [SELF's level in G's Staging table, P's level in G's Playbook table]
+Rank = Prefix ++ [pb(P, AboveP)]
 ```
 
-`Prefix` is G's own place in the tree. Each step of the path is a number, the level for every item, or `lv(N, [Item-M, …])`, level N except M for the listed items. An `lv` step appears only where the table was worked out differently for some item.
+`Prefix` is G's own place in the tree, and `AboveP` what ranks above P in G's table, Subplots included. The steps are:
+
+- `st(Subplot, Start, Above)`: a Staging's place in its parent's table, with its start number, `Start`, counted by the parent.
+- `pb(Playbook, Above)`: the last step, the Playbook's place in the table of the Plot that gave it.
+
+`Above` is a list of members, or `on(Default, [Item-List, …])` where the table has `ON` relations: `Default` for every item, except `List` for the listed items.
 
 ```mermaid
 flowchart TD
-    R["RoyalBanquet<br/>prefix []<br/>its Givings: [lv(2, [when(scandal)-0]), P]"]
-    H["HonorDuel, each Staging<br/>prefix [lv(0, [when(scandal)-1])]<br/>its Givings: [lv(0, …), 0, P]"]
-    Po["Poisoning<br/>prefix [lv(1, [when(scandal)-2])]<br/>its Givings: [lv(1, …), 0, P]"]
+    R["RoyalBanquet<br/>prefix []<br/>its Givings: [pb(P, AboveP)]"]
+    H["HonorDuel, the Staging started Nth<br/>prefix [st(honorDuel, N, on([], [when(scandal)-[…own Playbooks]]))]<br/>its Givings: […, pb(P, [])]"]
+    Po["Poisoning, started first<br/>prefix [st(poisoning, 1, on([honorDuel], …))]<br/>its Givings: […, pb(P, [])]"]
     R --> H
     R --> Po
 ```
 
 - The Root Director's file holds `regia_rank_prefix([])`.
-- When a parent starts a Subplot, it sends the child its prefix in `regia_start(Cast, Prefix, Args)`: its own prefix plus the child's level in its Staging table. The child keeps it as `regia_rank_prefix(Prefix)`. A duel against `noble_3` starts with `regia_start(Cast, [lv(0, [when(scandal)-1])], [noble_3])`.
-- Every `ASSIGN`, Role setup and standing Giving appends a constant pair of steps for its Playbook, written inline by the Transpiler. The Director builds the Rank with `.concat(Prefix, Suffix, Rank)`.
-- Stagings of one Plot under one parent get equal prefixes. Two duels give `Duelling` the same Rank.
+- When a parent starts a Subplot, it takes the next number `N` of its `regia_start_seq` and sends the child its prefix in `regia_start(Cast, Prefix, Args)`: its own prefix plus the step `st(Child, N, Above)`. The child keeps it as `regia_rank_prefix(Prefix)`. `Poisoning` starts first, on entering `feast`, and the first duel next, with `st(honorDuel, 2, on([], [when(scandal)-[courtesy, hosting, keeping_watch, nobleSocializing, dining, serving]]))`.
+- Every `ASSIGN`, Role setup and standing Giving appends a constant step for its Playbook, `[pb(P, AboveP)]`, written inline by the Transpiler. The Director builds the Rank with `.concat(Prefix, Suffix, Rank)`.
+- Two Stagings of one Plot under one parent get different start numbers, so they are siblings like any other two. Two duels give `Duelling` two Ranks that differ in the start number.
 - A Plot started from two parents gets a different prefix in each Staging. Which of its Givings ranks better is decided per item, at selection time.
+- The Giving's age isn't in the Rank: it is the `Seq` the Agent gave the Giving when it arrived.
 
-### Comparing two Ranks
+### Leaves
 
-A Rank is always compared for one item, the one the competing plans react to:
+Each Giving the Agent holds is one leaf: its `Rank`, with its `Seq` as the age of the last step. A closing Playbook's leaves are the Givings in its snapshot, with the ages they had.
 
-1. Resolve each step for the item: a number stays; `lv(N, Overrides)` becomes the item's override, or N.
-2. Compare the two lists step by step. The first difference decides, and lower wins.
+Two leaves are compared for one item, the one the competing plans react to, at their first different step. Every path starts at the Root and goes down through the same tables, so the two steps there come from one table: two Subplots, a Subplot and a Playbook, or two Playbooks of one Plot. Two steps are the same when they name the same member with the same number, the start number at an `st` step and the `Seq` at a `pb` step.
 
-| Playbook, from | Rank | On `scandal` | On `idle` |
+- Ranks above. Leaf X ranks above leaf Y when X's member is in the `Above` of Y's step, for the item.
+- More recent. Of two leaves neither of which ranks above the other, the one with the larger number at that step is more recent: the start number at an `st` step, the `Seq` at a `pb` step. An `st` step and a `pb` step are never compared by age, since a Subplot is always ordered against each of its parent's own Playbooks.
+
+| Leaf | Rank | Above it on `scandal` | Above it on `idle` |
 |---|---|---|---|
-| `Keeping_watch`, `RoyalBanquet` | `[lv(2, [when(scandal)-0]), 3]` | `[0, 3]` | `[2, 3]` |
-| `NobleSocializing`, `RoyalBanquet` | `[lv(2, [when(scandal)-0]), lv(4, [when(insulted)-1])]` | `[0, 4]` | `[2, 4]` |
-| `Wagering`, `HonorDuel` | `[lv(0, [when(scandal)-1]), 0, 1]` | `[1, 0, 1]` | `[0, 0, 1]` |
-| `Duelling`, `HonorDuel` | `[lv(0, [when(scandal)-1]), 0, 0]` | `[1, 0, 0]` | `[0, 0, 0]` |
-| `Keeping_watch`, `Poisoning` | `[lv(1, [when(scandal)-2]), 0, 0]` | `[2, 0, 0]` | `[1, 0, 0]` |
-| `Scheming`, `Poisoning` | `[lv(1, [when(scandal)-2]), 0, 1]` | `[2, 0, 1]` | `[1, 0, 1]` |
+| `Keeping_watch`, `RoyalBanquet` | `[pb(keeping_watch, on([honorDuel, poisoning], [when(scandal)-[]]))]` | nothing | `HonorDuel`, `Poisoning` |
+| `NobleSocializing`, `RoyalBanquet` | `[pb(nobleSocializing, on([honorDuel, poisoning], [when(scandal)-[keeping_watch]]))]` | `Keeping_watch` | `HonorDuel`, `Poisoning` |
+| `Wagering`, `HonorDuel` | `[st(honorDuel, 2, on([], [when(scandal)-[…]])), pb(wagering, [])]` | every own Playbook | nothing |
+| `Duelling`, `HonorDuel` | `[st(honorDuel, 2, on([], [when(scandal)-[…]])), pb(duelling, [])]` | every own Playbook | nothing |
+| `Scheming`, `Poisoning` | `[st(poisoning, 1, on([honorDuel], [when(scandal)-[…]])), pb(scheming, [])]` | `HonorDuel`, every own Playbook | `HonorDuel` |
 
 On `scandal` a knight ranks `Keeping_watch`, `NobleSocializing`, `Wagering`; on `idle` a duelling Poisoner ranks `Duelling`, `Scheming`, `NobleSocializing`. These are the orders *Precedence and Labels* reads off the source.
 
-Every path starts at the Root and goes down through the same tables, so where two paths first differ both steps come from one table. A path is never a proper prefix of another that differs from it.
+Both comparisons are made for the leaves at hand, never over a whole table, so recency can't form a cycle with the relations and never re-ranks earlier Givings.
 
 ### A Playbook given several times
 
-The Agent keeps every `regia_given` and never stores a merged Rank. For each item, a Playbook's Rank is the best of its Givings' Ranks for that item, read through `regia_holds`, so a closing Playbook's ending plans rank by its snapshot. With `ON` relations the best Giving for one item may not be the best for another. The knight's `Keeping_watch` ranks `[0, 3]` on `scandal`, from the banquet, and `[1, 0, 0]` on any other item, from `Poisoning`.
+The Agent keeps every `regia_given` and never stores a merged Rank. Each Giving is its own leaf, read through `regia_holds`, so a closing Playbook's ending plans rank by its snapshot. A Playbook given by two Plots competes from both places, and the best leaf counts. With `ON` relations the best leaf for one item may not be the best for another: the knight's `Keeping_watch` ranks first on `scandal` from the banquet, and from `Poisoning`, above the banquet's own Playbooks, on every other item. A Playbook given several times by one Staging has leaves that differ only in `Seq`, so its newest Giving is the one that counts.
 
 Spec: chapter 32, *The Rank of a Giving*. For the `regia_start` message, chapters 31 and 32, *Messages*.
 
@@ -589,25 +586,27 @@ Spec: chapter 32, *The Rank of a Giving*. For the `regia_start` message, chapter
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
-WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.8:
+WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.6:
     DO stand_up
     SIGNAL insult_thrown(?who)
 
 #@desc: Scowl, and remember it. Only at someone we already resent.
-WHEN insulted, FROM peer ?who, SUITS sympathy AT -0.5, SHIFTS aggressiveness BY 0.3:
+WHEN insulted, FROM peer ?who, SUITS sympathy AT -0.5:
     GIVEN grudge(?who, ?):
+        SHIFT aggressiveness BY 0.3
         DO scowl_at(?who)
         PURSUE resent(?who)
 
 # `?_who` names who we ignore, so that the three ways read alike.
-WHEN insulted, FROM peer ?_who, SUITS sympathy AT 0.7, SHIFTS aggressiveness BY -0.1:
+WHEN insulted, FROM peer ?_who, SUITS sympathy AT 0.7:
+    SHIFT aggressiveness BY -0.1
     DO laugh
 ```
 
 ```asl
-@regia_plan__nobleSocializing__6[regia_rank(nobleSocializing, when(insulted), 0), temper([aggressiveness(0.8), bravery(0.8)])]
-@regia_plan__nobleSocializing__7[regia_rank(nobleSocializing, when(insulted), 0), temper([sympathy(-0.5)]), effects([aggressiveness(0.3)])]
-@regia_plan__nobleSocializing__8[regia_rank(nobleSocializing, when(insulted), 0), temper([sympathy(0.7)]), effects([aggressiveness(-0.1)])]
+@regia_plan__nobleSocializing__6[regia_rank(nobleSocializing, when(insulted), 0), temper([aggressiveness(0.8), bravery(0.6)])]
+@regia_plan__nobleSocializing__7[regia_rank(nobleSocializing, when(insulted), 0), temper([sympathy(-0.5)])]
+@regia_plan__nobleSocializing__8[regia_rank(nobleSocializing, when(insulted), 0), temper([sympathy(0.7)])]
 ```
 
 Every plan compiled from a Playbook's Trigger Block carries `regia_rank(Playbook, Item, Pos)` in its label, the fixed part of its rank:
@@ -615,7 +614,7 @@ Every plan compiled from a Playbook's Trigger Block carries `regia_rank(Playbook
 | Argument | Holds |
 |---|---|
 | `Playbook` | the Playbook's Jason name |
-| `Item` | the Trigger's item, in Jason names: `when(e)`, `learned(f)`, `forgotten(f)`, `to(g)`, `reached(g)`, `dropped(g)`, `failed(g)`, `ended(g)`, and `assigned` and `removed` for the Playbook's own two |
+| `Item` | the Trigger's item, in Jason names: `when(e)`, `recorded(f)`, `forgotten(f)`, `to(g)`, `reached(g)`, `dropped(g)`, `failed(g)`, `ended(g)`, and `assigned` and `removed` for the Playbook's own two |
 | `Pos` | the Trigger Block's place among the Playbook's Trigger Blocks with the same Trigger, from 0, in text order |
 
 - Suits alternatives share one `Pos`, so all three ways of taking an insult reach temper selection.
@@ -623,9 +622,10 @@ Every plan compiled from a Playbook's Trigger Block carries `regia_rank(Playbook
 - `WHEN scandal(ME)` and `WHEN scandal(?victim)` in `NobleSocializing` are two Trigger Blocks on one item, `Pos` 0 and 1.
 - Writing the item out means the Java never needs to know how each kind of Trigger is lowered.
 - `regia.stop_playbook` finds a Playbook's frames by the first argument.
-- `temper` and `effects` come from the Labels, unchanged, next to it.
+- An unlabelled Trigger Block carries no `temper`: its neutral one depends on the rivals it meets, and is built by `selectOption` (below).
+- `temper` comes from the `SUITS` Label, next to it: a point as its value, a bound as a `below` or `above` term (`SUITS bravery ABOVE 0.4` is `temper([bravery(above(0.4))])`), and a percentage as its decimal. No `effects` annotation is emitted: the `SHIFT`s in the Bodies become `regia.shift` calls (*Jason: Plans and Goals*).
 
-Spec: chapter 32, *The plan annotation*. For `temper` and `effects`, chapter 14, *ASL mapping notes*.
+Spec: chapter 32, *The plan annotation*. For `temper`, chapter 14, *ASL mapping notes*.
 
 ## `selectOption` in Agents
 
@@ -633,35 +633,39 @@ Spec: chapter 32, *The plan annotation*. For `temper` and `effects`, chapter 14,
 
 0. A catch-all last. An option annotated `regia_unheard` or `regia_noop` is chosen only when it is the only option. Otherwise it is left out.
 1. Infrastructure first. If no option carries `regia_rank`, call `super.selectOption` unchanged. Infrastructure triggers start with `regia_`, which our names can't, so an Infrastructure plan never competes with one of ours.
-2. Best Rank. For each option, read its Playbook's Rank for the option's Item, the best over the Playbook's Givings in `regia_holds`. Keep the options with the best Rank. An option with `regia_rank` whose Playbook isn't held at all got past its guard: drop it, with a Trace warning.
-3. Best position in each Playbook. Among one Playbook's options, keep those with the lowest `Pos`: the first Trigger Block in the text wins, and a Playbook's later Blocks stay out of a `TIES` pool.
-4. Hand over. Sort what remains by Playbook name and call `VesnaAgent.selectOption` on the new list. VEsNA-Pro uses temper selection if any option carries `temper`; otherwise it takes the first, which is name order.
-5. Fits and Shifts. With a `temper` in the list, compute each option's fit with `Temper.computeWeight` before handing over. After VEsNA-Pro picks, apply the chosen plan's `effects` with `Temper.shift`. This runs for every chosen plan of a Playbook, contested or not.
-6. Write the Trace: the chosen plan's `plan` entry, its Block from the label through the source map, its Placeholder values from the unifier, and when options were removed, `over` and `by`. `by` names the step that removed the last rival: `PRECEDENCE` at step 2, `DEFAULT` there when a default gave way, `NAME` at step 4 without temper selection, `SUITS` with it. Then one `mood` entry per Mood shifted.
+2. First in the text, per Playbook. Among one Playbook's options, keep those with the lowest `Pos`. Suits alternatives share a `Pos`, so they all stay.
+3. Keep what nothing ranks above. Each option has one leaf per `regia_holds` of its Playbook. Keep the leaves that no other option's leaf ranks above for the option's `Item`, then the options that still have a leaf. An option with `regia_rank` whose Playbook isn't held at all got past its guard: drop it, with a Trace warning.
+4. Most recent first. Sort the options left by their most recent remaining leaf. Options of one Playbook share their leaves, so they keep their text order.
+5. Choose. If any option carries `temper`, wrap each in a `TemperSelectable`, in this order, and call VEsNA-Pro's `Temper.select`. For an option with no `temper` the wrapper adds the neutral `temper`: every Propensity a labelled option in the list names, at 0. Temper selection takes the first of the options that fit equally, which is the most recent. With no `temper` at all, take the first, the most recent.
+6. Fits. When step 5 used temper selection, compute each option's fit with `Temper.computeWeight` on the wrapper's label, for the winner's `fits`. A bound is scored by the same call once VEsNA-Pro is patched to read it. No Mood changes here: only `SHIFT` changes one.
+7. Write the Trace: the chosen plan's `plan` entry, its Block from the label through the source map, its Placeholder values from the unifier, and when options were removed, `over` and `by`. `by` names the step that removed the last rival: `PRECEDENCE` at step 3, `DEFAULT` there when a default gave way, `SUITS` at step 5 with temper selection, `RECENCY` at step 5 without it. The entry and each rival also carry `in`, the Director of their most recent leaf.
 
 A noble tells the hall `scandal(noble_3)`. The knight, not hungry, is on duty, watching a duel, and holds a grudge against `noble_3`:
 
 | Step | Options left |
 |---|---|
 | applicable | `Keeping_watch` (Pos 0), `NobleSocializing` `GIVEN grudge(?victim, ?)` (Pos 1), `Wagering` (Pos 0) |
-| 2, Rank on `scandal` | `Keeping_watch`, at `[0, 3]`; `NobleSocializing` `[0, 4]` and `Wagering` `[1, 0, 1]` lose |
-| 3, 4 | one option; no `temper`, so VEsNA-Pro takes it |
-| 6 | `plan` entry for `Keeping_watch`, `over` the other two, `by: PRECEDENCE` |
+| 2 | all three: each is its Playbook's only option |
+| 3, on `scandal` | `Keeping_watch`: its banquet leaf has nothing above it; `Keeping_watch` is above `NobleSocializing`, and every own Playbook above `Wagering` |
+| 4, 5 | one option, no `temper`: it is taken |
+| 7 | `plan` entry for `Keeping_watch`, `in` the banquet, `over` the other two, `by: PRECEDENCE` |
 
 A Guest is insulted over dinner, and holds a grudge against the speaker:
 
 | Step | Options left |
 |---|---|
 | applicable | `Dining` (Pos 0), the three `NobleSocializing` alternatives (Pos 0) |
-| 2, Rank on `insulted` | all four, at `[2, 1]`: the `TIES` pair shares a level |
-| 3 | all four: each Playbook's options share Pos 0 |
-| 4, 5 | `Dining` first, then `NobleSocializing`'s three; VEsNA-Pro measures each `temper` against the Guest's Propensities and picks |
-| 6 | `plan` entry `by: SUITS`, with each fit; a `mood` entry if the pick has `effects` |
+| 2 | all four: each Playbook's options share Pos 0 |
+| 3, on `insulted` | all four: neither Playbook is in the other's set |
+| 4 | `Dining` first, its `Seq` the larger, then `NobleSocializing`'s three in text order |
+| 5, 6 | VEsNA-Pro measures each `temper` against the Guest's Propensities and picks; an equal fit goes to `Dining` |
+| 7 | `plan` entry `by: SUITS`, with each fit; the scowl's or the laugh's `SHIFT` then writes a `mood` entry as it runs |
 
-After step 2 only a `TIES` pool leaves options from different Playbooks, since every other pair gets different levels. So the name sort in step 4 only sets the order temper selection sees, and decides a pool with no `temper`.
+The neutral `temper` is built here, at runtime, because which candidates an unlabelled one meets across Playbooks and Plots depends on what is given and which Stagings run. Naming every Propensity that any rival for the item ever names would be wrong, not just larger: under `most_similar` the neutral candidate would pay for Propensities no rival in the list names, and lose for no reason.
 
-- `VesnaAgent.selectOption` removes the option it picks from the list it gets. The list handed over is a new one, and the chosen option is removed from Jason's list too, as Jason expects.
-- Once `selectOption` is overridden, Jason calls it for every event, so step 5 applies the `effects` of a plan nobody competed with too.
+- The chosen option is removed from Jason's list, as Jason expects.
+- Once `selectOption` is overridden, Jason calls it for every event, even one with a single applicable plan.
+- Step 3 compares every pair of leaves. An event has only a handful, so nothing cleverer is needed.
 
 **Checks**
 
@@ -703,7 +707,7 @@ the new plan is `[regia_phase(feast), regia_rank(0, 0)]` and wins over `DURING P
 
 `regia.DirectorAgent.selectOption` leaves out a `regia_unheard` option unless it is alone, calls `super` if no option has `regia_rank`, and otherwise compares `[Level, Pos]` and takes the first best. Either way it writes the chosen plan's `plan` entry, with `by: PRECEDENCE`, or `DEFAULT`, when a lower `Level` lost. There is no prefix and no temper: Directors have no Propensities and no Labels.
 
-The ranking helper, which resolves a path for an item and compares two lists of numbers, is shared by both agent classes.
+The Agents' ranking helper resolves a step's `Above` for an item and compares two leaves. The Director class only compares its `[Level, Pos]` lists of numbers.
 
 Spec: chapter 32, *Directors*. For `regia_phase`, chapter 30.
 
@@ -713,15 +717,17 @@ What this chapter adds to the Agent's and the Director's beliefs:
 
 | What | Held by | Belief |
 |---|---|---|
-| a Giving | Agent | `regia_given(Playbook, Director, Target, Rank, Bindings, Until)` |
-| a Giving set aside | Agent | `regia_aside(Playbook, Director, Target, Rank, Bindings, Until)` |
-| a Giving kept while its Playbook closes | Agent | `regia_closing(Closing, Playbook, Director, Target, Rank, Bindings, Until)` |
-| a Giving in effect | Agent, a rule | `regia_holds(Playbook, Director, Target, Rank, Bindings, Until)` |
+| a Giving | Agent | `regia_given(Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| a Giving set aside | Agent | `regia_aside(Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| a Giving kept while its Playbook closes | Agent | `regia_closing(Closing, Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| a Giving in effect | Agent, a rule | `regia_holds(Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| the next Giving's age | Agent, initial belief `regia_given_seq(0)` | `regia_given_seq(N)` |
 | a Playbook in the Agent's files | Agent, initial beliefs | `regia_playbook(Playbook)` |
 | a Role's members | Director, and a copy in each Agent with a Giving from it | `regia_cast(Director, Role, Agent)` |
 | who plays a Playbook Role | Agent, a rule | `regia_plays(Playbook, Role, Agent)` |
 | an Agent left out by a binding | Agent, a rule | `regia_excepted(Director, Except, Agent)` |
 | the Staging's place in the tree | Director | `regia_rank_prefix(Path)` |
+| the next Subplot's start number | Director, initial belief `regia_start_seq(0)` | `regia_start_seq(N)` |
 
 Spec: chapter 29, *Infrastructure state*; chapter 32, *Infrastructure state*.
 
@@ -733,7 +739,7 @@ Every rule of *Playbooks and Roles* is one of these beliefs: several Givings of 
 
 ### Precedence and Labels
 
-The conflict report and `selectOption` read the same level tables. A `SUITS` becomes `temper`, a `SHIFTS` becomes `effects`, and VEsNA-Pro's Selection function sees only what is left after the ranks have spoken: Suits alternatives and `TIES` pools. (*Precedence and Labels*)
+The conflict report and `selectOption` read the same tables. A `SUITS` becomes `temper`, and VEsNA-Pro's Selection function sees only what nothing ranks above, most recent first, so its first-on-a-tie is the most recent. (*Precedence and Labels*)
 
 ### Jason: Plans and Goals
 

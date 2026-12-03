@@ -1,0 +1,28 @@
+GAME CUE poke
+GAME CUE give_beta
+GAME CUE restart
+ACTION act_alpha, act_beta
+
+PLAYBOOK Alpha:
+    WHEN poke:
+        DO act_alpha
+
+PLAYBOOK Beta:
+    WHEN poke:
+        DO act_beta
+
+PLOT Watch:
+    ROLE Guard
+
+    PHASE watch INITIAL
+
+    DURING watch:
+        ROLE Guard:
+            ASSIGN Alpha
+
+        WHEN restart:
+            ENTER watch                 # the current Phase: re-entered
+
+    DURING PLOT:
+        WHEN give_beta:
+            ASSIGN Beta TO Guard

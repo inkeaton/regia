@@ -24,14 +24,14 @@ PLOT RoyalBanquet:
         PURSUE take_seat
     #@desc: Everyone invited to the table. A knight is a Guest and a Guard at once.
     ROLE Guest:
-        LEARN purse(RANDOM(5, 20))           # rolled for each Guest
-        LEARN craves(roast)
-        LEARN craves(pie)
+        RECORD purse(RANDOM(5, 20))          # rolled for each Guest
+        RECORD craves(roast)
+        RECORD craves(pie)
         PURSUE take_seat
     ROLE Servant
     ROLE Guard:
         ASSIGN Keeping_watch
-        LEARN on_duty
+        RECORD on_duty
 
     PHASE arrival INITIAL
     PHASE reception
@@ -43,11 +43,12 @@ PLOT RoyalBanquet:
 
     PRECEDENCE:
         Keeping_watch OVER NobleSocializing ON scandal   # a knight on duty is a Guard first
-        Dining TIES NobleSocializing ON insulted         # over dinner, temper decides
+        SELF OVER HonorDuel ON scandal                   # gossip and guard duty come before hushing
         HonorDuel OVER Poisoning
+        # Dining and NobleSocializing stay unordered on insulted: over dinner, temper decides
 
     #[
-        Counting by hand. The Director learns `seated` and `finished` from the
+        Counting by hand. The Director records `seated` and `finished` from the
         Guests' Signals and compares them with the number of Guests still here.
         A Guest who leaves sends no Signal, so the `LEFT` Plan forgets it and
         counts again. In Regia 2.0 a Quota Trigger does all of this.
@@ -58,7 +59,7 @@ PLOT RoyalBanquet:
             DO open_doors
 
         WHEN took_seat, FROM Guest ?g:
-            LEARN seated(?g)
+            RECORD seated(?g)
             IF COUNT(seated(?)) >= COUNT(? PLAYS Guest):
                 ENTER reception
 
@@ -95,7 +96,7 @@ PLOT RoyalBanquet:
                     MAPPING Guest EXCEPT ?offended, ?offender AS Spectator
 
         WHEN finished_eating, FROM Guest ?g:
-            LEARN finished(?g)
+            RECORD finished(?g)
             IF COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3:     # three Guests in four
                 ENTER farewell
 

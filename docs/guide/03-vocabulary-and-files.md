@@ -42,17 +42,17 @@ A declaration is a kind word followed by a name. The kind decides where a Plan m
 
 | Kind | It is | A Plan writes it |
 |---|---|---|
-| `FACT` | something an Agent or a Director knows, until it is forgotten | in a Context; in `LEARN`, `FORGET`, `UPDATE`, `TELL`; in a Trigger with `LEARNED` or `FORGOTTEN` |
+| `FACT` | something an Agent or a Director knows, until it is forgotten | in a Context; in `RECORD`, `FORGET`, `UPDATE`, `TELL`; in a Trigger with `RECORDED` or `FORGOTTEN` |
 | `CUE` | something that happens and is over once noticed | in a `WHEN` Trigger, or after `FAILED WITH` and `FINISHED WITH`; in `TELL`, `SIGNAL`, `END PLOT WITH`, `FAIL WITH` |
 | `GOAL` | an objective an Agent pursues | after `TO`; in `PURSUE`, `DROP`, `ASK … TO`, `PURSUING`; in a Trigger with `REACHED`, `FAILED`, `DROPPED` or `ENDED` |
 | `ACTION` | a Custom Action, carried out outside the Program | after `DO` |
-| `TRAIT`, `MOOD` | a Propensity of the Agent | in Labels (`SUITS`, `SHIFTS`) and, for a Mood, in `SHIFT` |
+| `TRAIT`, `MOOD` | a Propensity of the Agent | in the `SUITS` Label and, for a Mood, in `SHIFT` |
 
 A Fact lasts and a Cue doesn't. `GIVEN on_duty` is a fair question at any moment, but nothing of an `insulted` is left to test once its Plans have started. A Plan that needs to remember a Cue records a Fact, as `TO resent` does with a `grudge`.
 
 - A name has one kind in the whole Program. A Goal and the Fact that says it is done get two names: `take_seat` and `seat`, `have_dinner` and `sated`.
 - Several items of one kind can share a line, separated by `,`. This is a Multi-definition. It is shorthand for one line per item, and the items have nothing to do with each other afterwards. Each carries its own parameters, as in `CUE served(dish), sold_out(dish)`.
-- A Trait never changes during a run, and a Mood changes as the Agent runs Plans. Starting values come from Instancing: a Trait lies in [0, 1], a Mood in [-1, 1], and a Propensity an Agent is given no value for is neutral (0.5 for a Trait, 0 for a Mood).
+- A Trait never changes during a run, and a Mood changes as the Agent runs Plans. Starting values come from Instancing. Every Propensity is a two-sided scale over [-1, 1], with 0 as ordinary, and one an Agent is given no value for is neutral, 0.
 - Propensities take no parameters, and they are not Facts: no Context can test one.
 - Propensities and Actions are declared at the top level of a file only. A Propensity belongs to the whole Agent, and an Action is the Program's interface to what lies outside it, never one Playbook's.
 
@@ -78,8 +78,8 @@ FACT grudge(person, size)
 The words in parentheses are Parameter names. They say that a grudge has two slots and what each slot is for, and the Visual Editor can show them as `grudge(person: …, size: …)`. They bind nothing: a Plan writes `grudge(?foe, ?size)`, `grudge(?mark, ?size)` or `grudge(?, ?)` as it likes. An item with no parentheses has no slots.
 
 - What the Transpiler checks is the count. Every use of `grudge` has two arguments, and a name has one count in the whole Program, so there can't be a `grudge(person)` beside this one.
-- Slots have no types. `person` is meant to hold an Agent and `size` a Number, and nothing stops a Plan from learning `grudge(roast, 3)`. The mistake shows later, at runtime: *Messages* follows a grudge against `roast` to the `TELL` it fails.
-- A declaration holds Parameter names only. `?` in a declaration is an error, and `FACT purse(20)` doesn't give anyone twenty coins: a starting value comes from a `LEARN`.
+- Slots have no types. `person` is meant to hold an Agent and `size` a Number, and nothing stops a Plan from recording `grudge(roast, 3)`. The mistake shows later, at runtime: *Messages* follows a grudge against `roast` to the `TELL` it fails.
+- A declaration holds Parameter names only. `?` in a declaration is an error, and `FACT purse(20)` doesn't give anyone twenty coins: a starting value comes from a `RECORD`.
 
 **Checks**
 
@@ -95,7 +95,7 @@ Spec: chapter 03, *Declaring parameters*.
 ```regia
 #@desc: The seat the game has laid for this Agent. Servants and Guards have none.
 GAME FACT hall.seating.seat AS seat(place)
-#@desc: Kept up to date by the game: learned as the evening goes on, forgotten after enough food.
+#@desc: Kept up to date by the game: recorded as the evening goes on, forgotten after enough food.
 GAME FACT hall.needs.hungry AS hungry
 #@desc: What the kitchen still has. The game forgets a dish when the last one is taken.
 GAME FACT in_stock(dish)
@@ -104,7 +104,7 @@ GAME FACT in_stock(dish)
 GAME CUE hall.clock.idle AS idle
 ```
 
-A `FACT` or `CUE` with `GAME` in front is a game item: the game produces it. Every other Fact and Cue is produced by the Program alone, through `LEARN`, `UPDATE`, `TELL`, `SIGNAL`, `END PLOT WITH` and `FAIL WITH`. The game tells a Guest it is `hungry` and forgets it again after dinner; it sends `idle` to an Agent with nothing to do; it keeps `in_stock` up to date as the kitchen empties.
+A `FACT` or `CUE` with `GAME` in front is a game item: the game produces it. Every other Fact and Cue is produced by the Program alone, through `RECORD`, `UPDATE`, `TELL`, `SIGNAL`, `END PLOT WITH` and `FAIL WITH`. The game tells a Guest it is `hungry` and forgets it again after dinner; it sends `idle` to an Agent with nothing to do; it keeps `in_stock` up to date as the kitchen empties.
 
 `GAME` says where an item comes from and nothing else. Plans test it, react to it and tell it like any other item:
 
@@ -120,13 +120,13 @@ TO fetch(?dish):
 - Only a game item comes from the game. A game message for a Fact or Cue not declared `GAME` is dropped by the Target, with a Trace warning.
 - `GAME` goes on `FACT` and `CUE` only. A Goal never comes from the game, and an Action is told apart by its External name instead (next section).
 - In a Multi-definition, `GAME` covers every item of the line, like the kind word.
-- A game Fact is the game's to keep. A Plan may `LEARN`, `FORGET` or `UPDATE` one, but the game may undo it at its next report, so the Transpiler warns. To remember what the game said, a Plan records a Fact of its own: `Dining` doesn't forget `hungry` after dinner, it learns `sated`.
+- A game Fact is the game's to keep. A Plan may `RECORD`, `FORGET` or `UPDATE` one, but the game may undo it at its next report, so the Transpiler warns. To remember what the game said, a Plan records a Fact of its own: `Dining` doesn't forget `hungry` after dinner, it records `sated`.
 - A Cue that isn't `GAME` must be sent by something in the Program. If nothing sends it, a Plan waiting for it can never run. Had `idle` been declared without `GAME`, every `WHEN idle:` in the showcase would be warned, with the hint to declare it `GAME CUE`.
 
 **Checks**
 
 - `GAME` on anything but a `FACT` or a `CUE` (`GAME TRAIT`, `GAME GOAL`, …), or on a local declaration → `R10_16-game-on-wrong-declaration`; on a `NAME` line it is `R03_11-misused-name-declaration`
-- `LEARN`, `FORGET` or `UPDATE` on a game Fact → `R08_07-edit-of-game-fact` (warning)
+- `RECORD`, `FORGET` or `UPDATE` on a game Fact → `R08_07-edit-of-game-fact` (warning)
 - A Trigger waiting for a Cue that isn't `GAME` and that nothing in the Program sends → `R38_07-cue-never-sent` (warning; hint: `GAME CUE`)
 - A game message for an item that isn't `GAME`, or that the receiver never uses → Trace warning (Jason: `T28_01-unknown-game-name`)
 
@@ -188,9 +188,9 @@ Spec: chapter 10, *External names*. For what a dotted Action does when it runs, 
 ```regia
 #@desc: Everyone invited to the table. A knight is a Guest and a Guard at once.
 ROLE Guest:
-    LEARN purse(RANDOM(5, 20))           # rolled for each Guest
-    LEARN craves(roast)
-    LEARN craves(pie)
+    RECORD purse(RANDOM(5, 20))          # rolled for each Guest
+    RECORD craves(roast)
+    RECORD craves(pie)
     PURSUE take_seat
 ```
 
@@ -214,7 +214,7 @@ A slot holds either a Placeholder (`?dish`, in *Placeholders and Expressions*) o
 - Only the source is checked. A Name that arrives at runtime, from the game or in a Message, isn't checked against the declarations. The game lays a `seat(seat_3)` that no Plan ever writes, so `seat_3` needs no declaration.
 - A declared Name can go in any slot. Which Names suit which slot would be a matter for types, which 1.5 doesn't have.
 - Names share the namespace of items (*One namespace*, below): `NAME roast` and `FACT roast` can't both exist.
-- A Plan never names an Agent. It reaches one through a Placeholder (*Messages*). Instancing names individual Agents, and its setup lines may write those names (`LEARN grudge(percival, 2)`) with no `NAME` declaration, but a `.regia` file can't: the story doesn't depend on the cast. A Plan meets `percival` at runtime, as a Name arriving in a Fact.
+- A Plan never names an Agent. It reaches one through a Placeholder (*Messages*). Instancing names individual Agents, and its setup lines may write those names (`RECORD grudge(percival, 2)`) with no `NAME` declaration, but a `.regia` file can't: the story doesn't depend on the cast. A Plan meets `percival` at runtime, as a Name arriving in a Fact.
 - A Role name is not a Value either. `toast(Host)` is an error; a Plan that needs the Host fills a Placeholder with `FROM Host ?h` and writes `?h`.
 - `ME` is the Agent running the Plan, filled in where it is written. It is an error anywhere in a Plot, since a Director is not an Agent. It is never a recipient (*Messages*).
 
@@ -393,7 +393,7 @@ A Plot has no local Goals, since its Director never pursues one or writes a reci
 
 - A local declaration goes anywhere in its Block and is visible everywhere inside it, every `DURING` of a Plot included. It is never visible outside: not in the rest of the file, and not through an import.
 - A local Fact or Goal is private even on one Agent. A Guest holds `NobleSocializing` next to `Dining`, and none of its `NobleSocializing` Plans can test `on_plate`.
-- Only the Playbook's own `LEARN`, `FORGET` and `UPDATE` touch a local Fact. The game never does, so a local item is never `GAME` and has no External name.
+- Only the Playbook's own `RECORD`, `FORGET` and `UPDATE` touch a local Fact. The game never does, so a local item is never `GAME` and has no External name.
 - A local Fact or Goal can't be sent. `TELL waiter on_plate(?dish)` is an error, since the receiver has no name for it.
 - No shadowing: a local name that matches any name the file can see is an error. Two Playbooks may each declare the same local name, and those are two different items.
 - When a Playbook is taken away, its local Facts stay, out of sight of every Plan, and are there again if it is given back. Local Goals being pursued are dropped. A Playbook that wants its Facts gone forgets them in `WHEN REMOVED:` (*Playbooks and Roles*).
@@ -442,7 +442,7 @@ Spec: chapter 10, *Local Cues*.
 
 ### Plans
 
-The kind of a name decides how a Trigger is written. A Fact Trigger always says `LEARNED` or `FORGOTTEN`, so `WHEN hungry LEARNED:` and `WHEN idle:` tell a reader, without looking anything up, that `hungry` is a Fact and `idle` a Cue. A kind word that doesn't suit the item is an error. (*Plans*)
+The kind of a name decides how a Trigger is written. A Fact Trigger always says `RECORDED` or `FORGOTTEN`, so `WHEN hungry RECORDED:` and `WHEN idle:` tell a reader, without looking anything up, that `hungry` is a Fact and `idle` a Cue. A kind word that doesn't suit the item is an error. (*Plans*)
 
 ### Messages
 
@@ -458,7 +458,7 @@ Roles and Phases are the two kinds of name outside the one namespace. A Playbook
 
 ### Precedence and Labels
 
-`TRAIT` and `MOOD` declare the Propensities that `SUITS` and `SHIFTS` name. The declaration is all the Program says about them; their values live in the Agent, not in its Facts. (*Precedence and Labels*)
+`TRAIT` and `MOOD` declare the Propensities that `SUITS` names and `SHIFT` changes. The declaration is all the Program says about them; their values live in the Agent, not in its Facts. (*Precedence and Labels*)
 
 ### Instancing
 
@@ -466,12 +466,12 @@ Roles and Phases are the two kinds of name outside the one namespace. A Playbook
 ```regia
 KIND noble, PLAYS Guest:
     COUNT 6
-    bravery AT RANDOM(0.2, 0.8)
+    bravery AT RANDOM(-0.6, 0.6)
     sympathy AT RANDOM(0, 0.8)
     aggressiveness AT RANDOM(-0.4, 0.4)
 ```
 
-A `.regin` file declares no Vocabulary. It imports the `.regia` files and uses their names: the Propensities a kind starts with, and the Facts its setup lines learn. (*Instancing*)
+A `.regin` file declares no Vocabulary. It imports the `.regia` files and uses their names: the Propensities a kind starts with, and the Facts its setup lines record. (*Instancing*)
 
 ### Interfaces
 

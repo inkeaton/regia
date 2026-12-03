@@ -80,7 +80,7 @@ Inside the Plot a parameter is a Placeholder that is already filled, in every Bl
 PLOT HonorDuel(offender):
     ROLE Challenger:
         ASSIGN Duelling, MAPPING Defender AS opponent
-        LEARN grudge(?offender, 1)           # the insult is not forgotten
+        RECORD grudge(?offender, 1)          # the insult is not forgotten
 ```
 
 - The parameter is fixed for the Staging. No Plan fills it again, and a Trigger or Context that names it tests it, as it would test any filled Placeholder.
@@ -300,7 +300,7 @@ A Subplot ends itself with `END PLOT`, as any Plot does. With `WITH <cue>`, it a
 - The Plot doesn't list its Outcomes anywhere. The Transpiler collects them from the `END PLOT WITH` lines into the Plot's Interface, and checks the parent against them (*Interfaces*).
 - `WITH` in the Root Plot has nobody to tell, and is ignored with a warning.
 
-`END PLOT` in a Subplot runs as in any Plot: the current Phase's `EXITED`, then `DURING PLOT`'s, then its own Subplots end, children before parents, and every ending Staging's Givings are taken away. `Duelling` and `Wagering` stop for everyone who held them only from this duel, and the duel's `wager` Facts go with its Director. What the Agents learned stays theirs, so a Spectator's purse stays lighter by its stake. Then the parent is told.
+`END PLOT` in a Subplot runs as in any Plot: the current Phase's `EXITED`, then `DURING PLOT`'s, then its own Subplots end, children before parents, and every ending Staging's Givings are taken away. `Duelling` and `Wagering` stop for everyone who held them only from this duel, and the duel's `wager` Facts go with its Director. What the Agents recorded stays theirs, so a Spectator's purse stays lighter by its stake. Then the parent is told.
 
 **Checks**
 
@@ -484,13 +484,14 @@ Leaving the Program takes an Agent out of every Staging at once, and each Direct
 
 ### Precedence and Labels
 
-[`plots/honor_duel.regia`](../showcase/plots/honor_duel.regia)
+[`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 PRECEDENCE:
-    PARENT OVER SELF ON scandal          # gossip and guard duty come before hushing
+    SELF OVER HonorDuel ON scandal                   # gossip and guard duty come before hushing
+    HonorDuel OVER Poisoning
 ```
 
-A Subplot's Playbooks beat its parent's by default. A Subplot can give way on a Trigger by naming its parent as `PARENT`, the only name it has for it. The parent orders its Subplots against itself and each other by Plot name, as in `HonorDuel OVER Poisoning`. All the Stagings of one Plot share its rank. (*Precedence and Labels*)
+A Subplot's Playbooks beat its parent's by default. Only the parent orders a Subplot: it names it by Plot name, against its own Playbooks or `SELF` and against its other Subplots. A Subplot never names its parent. Two Stagings of one Plot are siblings: with nothing to choose by `SUITS`, the one started most recently comes first. (*Precedence and Labels*)
 
 ### Randomness
 

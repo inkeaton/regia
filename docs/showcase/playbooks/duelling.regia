@@ -12,19 +12,20 @@ PLAYBOOK Duelling:
         DO throw_glove
         TELL opponent challenged
 
-    # Two ways to answer a challenge.
-    WHEN challenged, FROM opponent, SUITS bravery AT 0.7:
+    # Two ways to answer a challenge: the brave stand, the timid slip away.
+    WHEN challenged, FROM opponent, SUITS bravery ABOVE 0.4:
         DO stand_up
         DO pick_up_glove
         SIGNAL duel_accepted
 
-    WHEN challenged, FROM opponent, SUITS bravery AT 0.1, SHIFTS sympathy BY -0.3:
+    WHEN challenged, FROM opponent, SUITS bravery BELOW -0.8:
+        SHIFT sympathy BY -0.3
         DO walk_to(door)
         DO leave_hall                        # out of the banquet, and out of the Program
 
     TO fight, FROM DIRECTOR:
         DO draw_sword
-        LEARN stamina(3)
+        RECORD stamina(3)
         PURSUE strike, WITHOUT WAITING
 
     # One lunge, then the next.
@@ -36,10 +37,12 @@ PLAYBOOK Duelling:
                 TELL opponent hit
                 PURSUE strike, WITHOUT WAITING
 
-    WHEN hit, FROM opponent, SHIFTS aggressiveness BY 0.1:
+    WHEN hit, FROM opponent:
         GIVEN stamina(?now) AND ?now > 1:
+            SHIFT aggressiveness BY 0.1
             UPDATE stamina(?now) TO stamina(?now - 1)
         GIVEN stamina(?now):
+            SHIFT aggressiveness BY 0.1
             FORGET stamina(?now)
             DO drop_sword
             TELL opponent yielded
@@ -54,4 +57,4 @@ PLAYBOOK Duelling:
         DO limber_up
 
     WHEN REMOVED:
-        FOR EACH stamina(?left): FORGET stamina(?left)
+        FORGET ALL stamina(?)

@@ -8,7 +8,8 @@ A Guest is asked to take its seat. In Regia that is one `TO take_seat` Plan of f
 | a Context, a `GIVEN` chain | one plan per `GIVEN`, each with its own context |
 | `IF`, `FOR EACH`, `RANDOMLY` | Jason's own `if` and `for`, and the Infrastructure plan `regia_choose` |
 | a Pick, `COUNT` | a rule over the Matches, or a `.setof` |
-| `LEARN`, `FORGET`, `UPDATE` | `+f`, `.abolish(f)` and `!regia_update` |
+| `RECORD`, `FORGET`, `FORGET ALL`, `UPDATE` | `+f`, `.abolish(f)` and `!regia_update` |
+| `SHIFT` | `regia.shift` |
 | `WAIT` | `regia.wait` |
 | `TELL`, `ASK`, `SIGNAL` | the rule `regia_audience`, then `regia.send` |
 | `PURSUE`, `DROP`, `FAIL`, `PURSUING` | `!g` and `!!g`, `regia.drop`, `.fail`, `.intend` |
@@ -73,7 +74,8 @@ Spec: chapter 39, *Placeholders and variables*. For the guard, chapter 29; for t
 WHEN scandal(?victim), FROM peer ?speaker:
     GIVEN grudge(?victim, ?):
         DO snigger
-    GIVEN grudge(?speaker, ?), SHIFTS sympathy BY -0.1:
+    GIVEN grudge(?speaker, ?):
+        SHIFT sympathy BY -0.1
         DO roll_eyes
     # no ELSE: gossip about strangers falls through to the next Playbook
 ```
@@ -86,12 +88,13 @@ WHEN scandal(?victim), FROM peer ?speaker:
       & grudge(Victim, _)
    <- regia.act("snigger", snigger).
 
-@regia_plan__nobleSocializing__6[regia_rank(nobleSocializing, when(scandal), 1), effects([sympathy(-0.1)])]
+@regia_plan__nobleSocializing__6[regia_rank(nobleSocializing, when(scandal), 1)]
 +scandal(Victim)[source(Speaker)]
     : regia_is_given(nobleSocializing)
       & regia_from_role(nobleSocializing, peer, Speaker)
       & grudge(Speaker, _) & not grudge(Victim, _)
-   <- regia.act("roll_eyes", roll_eyes).
+   <- regia.shift([sympathy(-0.1)]);
+      regia.act("roll_eyes", roll_eyes).
 ```
 
 Each `GIVEN` is a plan of its own with the shared trigger. Its context is its own Context and the negation of every earlier sibling's, so "first match wins" doesn't depend on the order Jason keeps plans in. An `ELSE` would be a third plan whose context negates both.
@@ -99,7 +102,7 @@ Each `GIVEN` is a plan of its own with the shared trigger. Its context is its ow
 - `AND`, `OR` and `NOT` are `&`, `|` and `not`, which have the same precedence.
 - In a negated copy, every Placeholder the Trigger didn't fill gets a fresh generated variable, so `GIVEN hates(?x)` and then `GIVEN fears(?x)` gives `fears(X) & not hates(Regia_x__1)`. Placeholders the Trigger filled stay shared on purpose, as `Victim` does above: the second plan asks about the same victim.
 - The two plans share the `Pos` of their Trigger Block. Here it is 1, because `WHEN scandal(ME)` is the Block above.
-- A `GIVEN`'s own `SHIFTS` goes into its own plan's `effects`, and nowhere else.
+- `SHIFT sympathy BY -0.1` is `regia.shift([sympathy(-0.1)])`, a `regia-jason` internal action that shifts the Mood through VEsNA-Pro's `Temper` and writes the `mood` entry. The amount is known only at run time, so it can't be an annotation. A percentage is divided by 100: `BY ?x%` is `regia.shift([m(X/100)])`, and `BY -20%` is `regia.shift([sympathy(-0.2)])`.
 - With no `ELSE`, gossip about a stranger leaves both plans inapplicable. Jason then looks at the other Playbooks' plans for `+scandal`, and that is falling through: nothing more is written for it.
 - `?x PLAYS r` is `regia_plays(p, r, X)`, with `p` the Playbook holding the Plan and the Agent itself left in. `ME PLAYS r` is `.my_name(Me) & regia_plays(p, r, Me)`, with a generated variable for `Me`.
 
@@ -113,7 +116,7 @@ TO resent(?who):
     IF grudge(?who, ?size):              # fills ?size, for this branch only
         UPDATE grudge(?who, ?size) TO grudge(?who, ?size + 1)
     ELSE:
-        LEARN grudge(?who, 1)
+        RECORD grudge(?who, 1)
 ```
 
 ```asl
@@ -195,7 +198,7 @@ Spec: chapter 39, *Random choice*. For the seeded generator, chapter 35, *Random
 WHEN idle:
     GIVEN NOT poured AND grudge(?mark, ?size), LOWEST ?size:
         DO pour_poison(?mark), WITHOUT WAITING    # we don't stand there while it dissolves
-        LEARN poured
+        RECORD poured
         DO slip_away
     # no ELSE: once the poison is poured, idle falls through to small talk
 ```
@@ -296,16 +299,18 @@ Spec: chapter 39, *Contexts and `GIVEN`*, *Picks, `FOR EACH` and `COUNT`*.
 
 | We write | The ASL |
 |---|---|
-| `LEARN f` | `+f` |
+| `RECORD f` | `+f` |
 | `FORGET f` | `.abolish(f)` |
+| `FORGET ALL f` | `.abolish(f)`, each blank a fresh variable, after a `.findall` of the matches for the Trace |
 | `UPDATE f TO f2` | `!regia_update(f, f2)`: a test that `f` is known, then `.abolish(f); +f2`; nothing when `f` equals `f2` |
 | `PRINT(a, b)` | `.print(a, " ", b)` |
 | `PASS` | `true`, or nothing when the Body has other Statements |
 
-`LEARN poured` in `Scheming` is `+regia_local__scheming__poured`, and `FORGET on_plate(?dish)` in `Dining` is `.abolish(on_plate(Dish))`. Neither needs a guard.
+`RECORD poured` in `Scheming` is `+regia_local__scheming__poured`, and `FORGET on_plate(?dish)` in `Dining` is `.abolish(on_plate(Dish))`. Neither needs a guard.
 
-- `LEARN` of a Fact already known raises no event, so no `LEARNED` Plan runs: `regia.RegiaAgent.brf` sees to it (*A told Fact*, below). A Fact held only because someone told it, or the game reported it, is known too.
+- `RECORD` of a Fact already known raises no event, so no `RECORDED` Plan runs: `regia.RegiaAgent.brf` sees to it (*A told Fact*, below). A Fact held only because someone told it, or the game reported it, is known too.
 - `FORGET` is `.abolish`, never a plain `-f`. A plain `-f` takes away only the `source(self)` annotation, and a Fact told by others or reported by the game would stay. `.abolish` takes the belief with every source and raises one `-f` event, so `FORGOTTEN` fires once. When the Fact isn't known it takes nothing and raises nothing.
+- `FORGET ALL wager(?who, ?)` in `HonorDuel` is `.abolish(wager(Who, _))`. Jason's `abolish` removes every belief that unifies with the pattern, one `-f` each, so `FORGOTTEN` fires once per removed Fact. The `.findall` before it lists them, so the Trace can write one `fact` entry per Fact: `.findall(wager(Who, A), wager(Who, A), L); .abolish(wager(Who, _)); for (.member(F, L)) { regia.trace(fact, …) }`.
 - `UPDATE` is an Infrastructure plan, because it tests, writes the Trace and may fail. It is not `-+`, which matches any arguments. When `f` isn't known it writes `T08_01-update-of-unknown-fact` itself and fails with `regia_because(Seq)`, pointing at that entry, so nobody writes a second cause (*The cause entry*, below).
 
 **Checks**
@@ -417,16 +422,16 @@ WHEN greeting, FROM ?who:
    <- regia.act("bow_to", bow_to(Who)).
 ```
 
-A Trigger's Sender is the trigger's `source(S)`: the sending Agent's or Director's name, `percept` for the game, `self` for the Agent's own `LEARN`.
+A Trigger's Sender is the trigger's `source(S)`: the sending Agent's or Director's name, `percept` for the game, `self` for the Agent's own `RECORD`.
 
 | Trigger | The plan |
 |---|---|
 | no `FROM` | `+c[source(_)]`: no test, so the game is heard too |
 | `FROM ?who` | `+c[source(Who)] : … & regia_from_agent(Who)`, which is `Who \== percept & Who \== self` |
 | `FROM r`, `FROM r ?who` | `regia_from_role(p, r, S)`, which is `regia_plays(p, r, S)`: a cast holds only Agents' names, so no test for `percept` or `self` is needed |
-| `FROM DIRECTOR` | `regia_from_director(p, S)`, which is `regia_holds(p, S, _, _, _, _)`: a Director giving this Playbook, or one that gave it before a take still closing |
+| `FROM DIRECTOR` | `regia_from_director(p, S)`, which is `regia_holds(p, S, _, _, _, _, _)`: a Director giving this Playbook, or one that gave it before a take still closing |
 
-The three are rules of `regia/agent.asl`. The same tests serve `LEARNED, FROM …` on a told Fact and `TO g, FROM …` on a request.
+The three are rules of `regia/agent.asl`. The same tests serve `RECORDED, FROM …` on a told Fact and `TO g, FROM …` on a request.
 
 Spec: chapter 39, *Who sent it*. For `regia_holds` and `regia_plays`, chapter 29.
 
@@ -434,30 +439,30 @@ Spec: chapter 39, *Who sent it*. For `regia_holds` and `regia_plays`, chapter 29
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
-WHEN wronged(?victim, ?offender) LEARNED, FROM peer:
+WHEN wronged(?victim, ?offender) RECORDED, FROM peer:
     GIVEN grudge(?offender, ?):
         DO bow_to(?victim)
 ```
 
 A Fact raises `+f` only when the Agent didn't know it, from any source. Jason doesn't do this on its own: a Fact told again by a new teller raises `+f[source(new)]` again. So `regia.RegiaAgent` overrides `brf`, and decides when the message arrives:
 
-- If the belief is already held, from a teller, the game or the Agent's own `LEARN`, it adds the new source and raises no event.
+- If the belief is already held, from a teller, the game or the Agent's own `RECORD`, it adds the new source and raises no event.
 - Otherwise it adds the belief and raises `+f[source(S)]` as usual.
 
-It can't be a context test (`f[source(O)] & O \== S`). The belief base is updated before the context is tested, so when two peers tell `wronged` before either plan runs, both contexts see two sources, and `LEARNED` would never fire.
+It can't be a context test (`f[source(O)] & O \== S`). The belief base is updated before the context is tested, so when two peers tell `wronged` before either plan runs, both contexts see two sources, and `RECORDED` would never fire.
 
-- The Sender of a `LEARNED` Trigger is the Fact's first teller, and `FROM peer` tests that one.
+- The Sender of a `RECORDED` Trigger is the Fact's first teller, and `FROM peer` tests that one.
 - A Fact already known fires nothing, whoever tells it. A knight told `on_duty` by the Director after winning a duel already holds it, and doesn't salute again.
 - `FORGET`, `UPDATE` and a game report all take the Fact with every source, each raising one `-f`.
 
-Spec: chapter 39, *A told Fact*. For `LEARNED`, chapter 07.
+Spec: chapter 39, *A told Fact*. For `RECORDED`, chapter 07.
 
 ### `ME`
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
 WHEN scandal(ME), FROM peer ?speaker:
-    SHIFT sympathy BY -0.2
+    SHIFT sympathy BY -20%
     TELL 50% OF peer wronged(ME, ?speaker)
     PURSUE resent(?speaker)
 ```
@@ -605,7 +610,7 @@ Spec: chapter 40, *The ending goals*. For the Items, chapter 32; for the closing
 
 [`playbooks/dining.regia`](../showcase/playbooks/dining.regia)
 ```regia
-WHEN have_dinner REACHED: LEARN sated
+WHEN have_dinner REACHED: RECORD sated
 ```
 
 Every recipe plan ends with `!regia_reach(G, Sender, Id)`, an Infrastructure plan of `agent.asl`, which:
@@ -613,7 +618,7 @@ Every recipe plan ends with `!regia_reach(G, Sender, Id)`, an Infrastructure pla
 1. writes `GOAL … REACHED`, `of` the `Id`;
 2. starts a new intention, `!!regia_endings([regia_reached(G, Sender, Id, none), regia_ended(G, Sender, Id, none)])`, which runs the two endings in turn.
 
-Then the recipe's plan finishes, and the Body waiting on the Goal goes on at once, one reasoning cycle later than an internal action would allow. The `REACHED` entry still points at the recipe: an entry written from an Infrastructure plan takes the place of the Statement below it. By the time `LEARN sated` runs, the Body that pursued `have_dinner` has already moved on. Nothing spreads from a reach, so there is no order between levels to keep. `regia_endings` is an Infrastructure plan of `agent.asl`.
+Then the recipe's plan finishes, and the Body waiting on the Goal goes on at once, one reasoning cycle later than an internal action would allow. The `REACHED` entry still points at the recipe: an entry written from an Infrastructure plan takes the place of the Statement below it. By the time `RECORD sated` runs, the Body that pursued `have_dinner` has already moved on. Nothing spreads from a reach, so there is no order between levels to keep. `regia_endings` is an Infrastructure plan of `agent.asl`.
 
 Spec: chapter 40, *`REACHED`*.
 

@@ -3,7 +3,7 @@ IMPORT "../vocabulary"
 #@desc: A Guard's duty. A knight holds it next to NobleSocializing, and a duel's winner is given it too.
 PLAYBOOK Keeping_watch:
 
-    WHEN on_duty LEARNED, FROM DIRECTOR:
+    WHEN on_duty RECORDED, FROM DIRECTOR:
         DO salute
 
     WHEN scandal(?), FROM ?speaker:

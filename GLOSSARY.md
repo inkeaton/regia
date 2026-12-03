@@ -83,8 +83,8 @@ The declared Facts, Cues, Actions, Goals and Propensities that Plans are built f
 _Avoid_: Declarations, components
 
 **Fact**:
-Something an Agent (or a Director) knows about the state of the world.
-_Avoid_: Belief, knowledge, percept
+Something an Agent (or a Director) knows about the state of the world. A Fact is **recorded** when the Agent comes to hold it, however it arrived (its own Plan, a Message, the game, a setup), and **forgotten** when it lets it go.
+_Avoid_: Belief, knowledge, percept; "learned" for a recorded Fact (learning is kept for what an Agent may one day learn subsymbolically)
 
 **Goal**:
 An objective an Agent has decided, or been told, to pursue. It is reached when a Plan for it finishes.
@@ -99,7 +99,7 @@ Something that happens in the world and is over once noticed, declared with `CUE
 _Avoid_: Event (the wider word), percept, message, happening
 
 **Event**:
-Anything that happens to an Agent or a Director and can start a Plan: a Cue, a Fact learned or forgotten, a Goal pursued or over, a Phase entered or left or timed out, a Playbook given or taken away, a Role joined, left or emptied. A Trigger names one Event; each sort of Event is a Trigger kind.
+Anything that happens to an Agent or a Director and can start a Plan: a Cue, a Fact recorded or forgotten, a Goal pursued or over, a Phase entered or left or timed out, a Playbook given or taken away, a Role joined, left or emptied. A Trigger names one Event; each sort of Event is a Trigger kind.
 _Avoid_: Happening, occurrence, stimulus
 
 **Signal**:
@@ -110,7 +110,7 @@ What passes between a Playbook and the Plots that give it, or between a Subplot 
 _Avoid_: Contract, signature, protocol
 
 **Propensity**:
-A named disposition of an Agent, either a Trait or a Mood. Labels use Propensities to choose between Plans and to say how running a Plan changes the Agent. An Agent given no value for one is neutral on it. Propensities are not Facts: a Context can't test them.
+A named disposition of an Agent, either a Trait or a Mood: a two-sided scale from -1 to 1, with 0 ordinary. Its values are written as decimals or as percentages, `0.3` or `30%`. The `SUITS` Label uses Propensities to choose between Plans. An Agent given no value for one is neutral on it, at 0. Propensities are not Facts: a Context can't test them.
 _Avoid_: Temper, personality, emotion, attribute
 
 **Trait**:
@@ -118,7 +118,7 @@ A Propensity that never changes during a run, such as bravery.
 _Avoid_: Personality, stat
 
 **Mood**:
-A Propensity that changes as the Agent runs Plans, such as sympathy, through a Shifts Label or a `SHIFT` Statement.
+A Propensity that changes as the Agent runs Plans, such as sympathy. Only a `SHIFT` Statement changes it.
 _Avoid_: Emotion, dynamic temper, feeling
 
 **Game item**:
@@ -172,11 +172,11 @@ A reaction to something that happened, or a recipe for reaching a Goal. It is ma
 _Avoid_: Rule, reaction, behaviour
 
 **Trigger**:
-The part of a Plan that names the Event that starts it: a Cue, a Fact learned or forgotten, a Goal pursued, a Pursuit ending (reached, dropped, failed, or any of the three), and the others listed under Trigger kind. One Trigger can head several Plans, which share everything written in it.
+The part of a Plan that names the Event that starts it: a Cue, a Fact recorded or forgotten, a Goal pursued, a Pursuit ending (reached, dropped, failed, or any of the three), and the others listed under Trigger kind. One Trigger can head several Plans, which share everything written in it.
 _Avoid_: Condition, head
 
 **Trigger kind**:
-A sort of Event that starts a Plan, such as a Cue happening or a Fact being learned. Written as a word after the item (`LEARNED`, `FORGOTTEN`, `REACHED`, `DROPPED`, `FAILED`, `FINISHED`, `ENDED`), or as `TO` for a Goal recipe, or `AFTER` for a Timeout. A few have no item and are about the Block they are written in: `ENTERED` and `EXITED` for a Phase, `ASSIGNED` and `REMOVED` for a Playbook.
+A sort of Event that starts a Plan, such as a Cue happening or a Fact being recorded. Written as a word after the item (`RECORDED`, `FORGOTTEN`, `REACHED`, `DROPPED`, `FAILED`, `FINISHED`, `ENDED`), or as `TO` for a Goal recipe, or `AFTER` for a Timeout. A few have no item and are about the Block they are written in: `ENTERED` and `EXITED` for a Phase, `ASSIGNED` and `REMOVED` for a Playbook.
 _Avoid_: Event type
 
 **Quota Trigger**:
@@ -248,31 +248,31 @@ The number a run's random draws start from. With the same seed, every random dra
 _Avoid_: Random state
 
 **Label**:
-An optional tag on a Plan's Trigger that influences how the Plan is chosen or what it changes. The set is fixed by the language: Suits and Shifts.
+An optional tag on a Plan's Trigger that influences how the Plan is chosen. The set is fixed by the language, and has one Label: Suits.
 _Avoid_: Flag, annotation, modifier
 
 **Precedence**:
-The order in which Plans from different Playbooks, Plots or Phases are considered when several could react to the same Trigger on one Agent. It is written by whoever puts them together (a Plot), never inside a Playbook about another.
-_Avoid_: Priority, salience, rank
+The order in which Plans from different Playbooks, Plots or Phases are considered when several could react to the same Trigger on one Agent. It is written by whoever puts them together: a Plot orders the Playbooks it gives out and the Subplots it starts, together, and never what is inside a Subplot. A Playbook never orders itself against another, and a Subplot never orders itself against its parent. Where it leaves a choice, the Selection function chooses if a Suits Label is there to choose by, and then Recency.
+_Avoid_: Priority, salience, rank, name order
+
+**Recency**:
+The order in which an Agent received its Givings, and in which a parent started its Stagings. It decides a competition that the Precedence and the Selection function leave open: the most recent wins. Giving a Playbook again makes it the most recent.
+_Avoid_: Age, last-in-first-out, name order
 
 **Falling through**:
 What a Trigger does when a Trigger Block that could react to it has no Context that holds and no `ELSE`: it passes to the next Plan in the Precedence. It is the same for every kind of Trigger. A Trigger Block with an `ELSE` or with no Context never lets a Trigger fall through.
 _Avoid_: Passing, bubbling, fallback (kept for a Goal started after a failure)
 
 **Suits Label**:
-A Label saying which Propensity values a Plan best fits, written `, SUITS sympathy AT -0.5`. It is the only Label that affects which Plan runs.
+A Label saying which Propensity values or ranges a Plan best fits, written `, SUITS sympathy AT -0.5` for a value or `, SUITS bravery BELOW -0.2` (or `ABOVE`) for a range. A range is a fit, not a condition: an Agent outside it only fits worse. It is the only Label that affects which Plan runs.
 _Avoid_: Temper, mood Label, propensity annotation
 
-**Shifts Label**:
-A Label saying how running a Plan changes the Agent's Moods, written `, SHIFTS aggressiveness BY 0.2`. When the change happens is the Target's.
-_Avoid_: Effects, post-effects, mood change
-
 **Shift**:
-The Statement that changes a Mood at the point where it runs, written `SHIFT aggressiveness BY 0.2`.
-_Avoid_: Mood change, effect
+The Statement that changes a Mood at the point where it runs, written `SHIFT aggressiveness BY 0.2`. It is the only way a Mood changes.
+_Avoid_: Mood change, effect, Shifts Label (a retired spelling)
 
 **Selection function**:
-The Target's way of choosing among equally ranked Plans by the Agent's Propensities. It only ever chooses where a designer allowed it: among Suits alternatives, or between Playbooks declared tied. How it weighs a fit belongs to the Target.
+The Target's way of choosing among Plans by the Agent's Propensities, where the Precedence leaves them unordered. It only chooses where a Suits Label gives it something to choose by: among Suits alternatives, and among the Plans of different Playbooks or Plots that no relation orders, when one of them carries a Suits Label. How it weighs a fit belongs to the Target.
 _Avoid_: Temper selection, option selection, utility
 
 **Suits alternative**:
@@ -312,7 +312,7 @@ An Action defined outside Regia and declared in the Vocabulary. Most are game Ac
 _Avoid_: External action, user action, environment action
 
 **Basic Action**:
-An Action built into Regia that any Agent can use, for changing its own Facts and Goals (`LEARN`, `FORGET`, `UPDATE`, `PURSUE`, `DROP`), sending (`TELL`, `ASK`, `SIGNAL`), printing, waiting for a Duration or until a condition holds (`WAIT`), or failing on purpose (`FAIL`). It is written without `DO`.
+An Action built into Regia that any Agent can use, for changing its own Facts and Goals (`RECORD`, `FORGET`, `FORGET ALL`, `UPDATE`, `PURSUE`, `DROP`), sending (`TELL`, `ASK`, `SIGNAL`), printing, waiting for a Duration or until a condition holds (`WAIT`), or failing on purpose (`FAIL`). It is written without `DO`.
 _Avoid_: Built-in, primitive, internal action, BELIEVE, ACHIEVE
 
 **Director Statement**:
@@ -410,7 +410,7 @@ A check that reports that nothing in a Plan, a Playbook or Plot, or the Program 
 _Avoid_: Unused check, dead-code lint
 
 **Conflict report**:
-The list, per Role and Trigger, of the Plans that compete for it in the order they rank, with the reason for each place. It is a report, not a Diagnostic.
+The list, per Role and Trigger, of the Plans that compete for it: what the relations rank, with the reason for each place, and the groups they leave unordered, which the Selection function and recency decide at runtime. It marks full stops, and the Plans they make unreachable or may shadow. It is a report, not a Diagnostic.
 _Avoid_: Precedence table, priority list
 
 **Trace code**:

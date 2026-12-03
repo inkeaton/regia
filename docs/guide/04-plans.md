@@ -44,21 +44,21 @@ WHEN served(?dish), FROM waiter:
     GIVEN sated:
         DO push_away(?dish)
     ELSE:
-        LEARN on_plate(?dish)
+        RECORD on_plate(?dish)
 ```
 
-`served` is a Cue: something that happens and is over once noticed. It starts a Plan and leaves nothing behind. The Guest can't ask later whether it was served, so a Plan that needs to remember it records a Fact, as `LEARN on_plate(?dish)` does here. A Fact lasts until it is forgotten, and a Context can test it at any moment.
+`served` is a Cue: something that happens and is over once noticed. It starts a Plan and leaves nothing behind. The Guest can't ask later whether it was served, so a Plan that needs to remember it records a Fact, as `RECORD on_plate(?dish)` does here. A Fact lasts until it is forgotten, and a Context can test it at any moment.
 
-An Event is anything that happens to an Agent or a Director and can start a Plan: a Cue, a Fact learned or forgotten, a Goal pursued or over, a Playbook given or taken away, a Phase entered or left, a Role left or emptied, a Phase's time running out. A Trigger names one Event.
+An Event is anything that happens to an Agent or a Director and can start a Plan: a Cue, a Fact recorded or forgotten, a Goal pursued or over, a Playbook given or taken away, a Phase entered or left, a Role left or emptied, a Phase's time running out. A Trigger names one Event.
 
 - A Cue can't be tested. `GIVEN served(?dish):` and `IF idle:` are errors.
-- A Cue can't be learned or forgotten. `LEARN idle` is an error.
+- A Cue can't be recorded or forgotten. `RECORD idle` is an error.
 - A Signal is a Cue an Agent sends to the Directors; a Director reacts to it like to any other Cue (*Messages*).
 
 **Checks**
 
 - A Cue tested in a Context or an `IF` → `R05_02-cue-tested-in-condition`
-- `LEARN` or `FORGET` with a Cue or a Goal, `PURSUE` or `DROP` with a Fact or a Cue → `R08_02-wrong-kind-for-action`
+- `RECORD` or `FORGET` with a Cue or a Goal, `PURSUE` or `DROP` with a Fact or a Cue → `R08_02-wrong-kind-for-action`
 - `EVENT` to declare a Cue → `R05_13-retired-event` (hint: `CUE`)
 
 Spec: chapter 05, *Cues are momentary*, *Events*. For the Basic Actions, chapter 08.
@@ -73,7 +73,7 @@ WHEN ASSIGNED:
     ELSE:
         SIGNAL finished_eating           # not hungry tonight: nothing to count on
 
-WHEN hungry LEARNED:
+WHEN hungry RECORDED:
     GIVEN NOT sated AND NOT PURSUING have_dinner:
         PURSUE have_dinner, WITHOUT WAITING
 
@@ -81,15 +81,15 @@ WHEN hungry FORGOTTEN:
     DROP have_dinner                     # stops the recipe, even while it waits
 ```
 
-Each sort of Event is a Trigger kind. A Fact starts a Plan when it is learned or when it is forgotten, and the word after the item says which. `Dining` uses every kind a Playbook can:
+Each sort of Event is a Trigger kind. A Fact starts a Plan when it is recorded or when it is forgotten, and the word after the item says which. `Dining` uses every kind a Playbook can:
 
 | A Plan starts when | We write | In the showcase |
 |---|---|---|
 | a Cue happens | `WHEN <cue>:` | `WHEN served(?dish), FROM waiter:` |
-| a Fact is learned | `WHEN <fact> LEARNED:` | `WHEN hungry LEARNED:` |
+| a Fact is recorded | `WHEN <fact> RECORDED:` | `WHEN hungry RECORDED:` |
 | a Fact is forgotten | `WHEN <fact> FORGOTTEN:` | `WHEN hungry FORGOTTEN:` |
 | a Goal is pursued (a recipe) | `TO <goal>:` | `TO have_dinner:` |
-| a Pursuit is reached | `WHEN <goal> REACHED:` | `WHEN have_dinner REACHED: LEARN sated` |
+| a Pursuit is reached | `WHEN <goal> REACHED:` | `WHEN have_dinner REACHED: RECORD sated` |
 | a Pursuit is dropped | `WHEN <goal> DROPPED:` | `WHEN have_dinner DROPPED:` |
 | a Pursuit fails | `WHEN <goal> FAILED:`, `… FAILED WITH <reason>:` | `WHEN have_dinner FAILED WITH no_food:` |
 | a Pursuit is over, however it went | `WHEN <goal> ENDED:` | `WHEN have_dinner ENDED: SIGNAL finished_eating` |
@@ -99,8 +99,8 @@ A Director's Plans have more: `WHEN ENTERED:` and `WHEN EXITED:` for a Phase, `A
 
 - A Fact Trigger always has its kind word. `WHEN hungry:` is an error, so a reader never has to look up whether a bare name is a Fact or a Cue.
 - The kind word follows the item. A Trigger with no written item has the kind word alone: `WHEN ASSIGNED:` is about this Playbook, `WHEN ENTERED:` about this Phase.
-- The kind word must suit the item. `WHEN served(?dish) LEARNED:` is an error, since `served` is a Cue.
-- `LEARNED` and `FORGOTTEN` fire whatever caused the change: the game (as with `hungry`), a Message, or the Agent's own `LEARN` and `FORGET`. They fire only on a change: learning a Fact already known fires nothing, and neither does forgetting one that isn't.
+- The kind word must suit the item. `WHEN served(?dish) RECORDED:` is an error, since `served` is a Cue.
+- `RECORDED` and `FORGOTTEN` fire whatever caused the change: the game (as with `hungry`), a Message, or the Agent's own `RECORD` and `FORGET`. They fire only on a change: recording a Fact already known fires nothing, and neither does forgetting one that isn't.
 - `TO` and `AFTER` are the two Triggers without `WHEN`. A `TO` Plan, a Goal's recipe, is otherwise an ordinary Plan, with the same Context, Labels and Body.
 - `ASSIGNED` fires when the Agent goes from no Giving of the Playbook to one, and `REMOVED` when the last one goes (*Playbooks and Roles*). Neither takes an item, a Placeholder or `FROM`.
 
@@ -108,7 +108,7 @@ A Director's Plans have more: `WHEN ENTERED:` and `WHEN EXITED:` for a Phase, `A
 
 [`playbooks/dining.regia`](../showcase/playbooks/dining.regia)
 ```regia
-WHEN have_dinner REACHED: LEARN sated
+WHEN have_dinner REACHED: RECORD sated
 
 # Full before the plate is empty: push away what is left.
 WHEN have_dinner DROPPED:
@@ -118,7 +118,8 @@ WHEN have_dinner DROPPED:
 
 WHEN have_dinner FAILED WITH no_food:
     PURSUE make_do, WITHOUT WAITING      # the fallback
-WHEN have_dinner FAILED, SHIFTS sympathy BY -0.3:
+WHEN have_dinner FAILED:
+    SHIFT sympathy BY -0.3
     DO complain
 
 WHEN have_dinner ENDED: SIGNAL finished_eating
@@ -134,8 +135,8 @@ What a Pursuit is, what fails one, and how to write a fallback are in *Goals and
 
 **Checks**
 
-- A Fact Trigger without `LEARNED` or `FORGOTTEN` → `R05_03-fact-trigger-without-kind`
-- A kind word that doesn't suit the item (`WHEN served(?dish) LEARNED`, `WHEN have_dinner LEARNED`) → `R05_04-wrong-trigger-kind`
+- A Fact Trigger without `RECORDED` or `FORGOTTEN` → `R05_03-fact-trigger-without-kind`
+- A kind word that doesn't suit the item (`WHEN served(?dish) RECORDED`, `WHEN have_dinner RECORDED`) → `R05_04-wrong-trigger-kind`
 - `WITH` on `REACHED`, `DROPPED` or `ENDED` → `R11_05-with-on-wrong-trigger`
 - `WHEN ASSIGNED:` or `WHEN REMOVED:` in a Plot, or with an item, a Placeholder or `FROM` → `R15_08-misused-assigned-or-removed`
 - `WHEN Guest ?g JOINED:`, in a 1.5 build → `R01_09-later-regia-construct` (*When an Agent leaves*)
@@ -164,7 +165,7 @@ Something sent has a Sender: a Cue or a Fact told by another Agent, a Goal asked
 
 | We write | The Plan starts if | In the showcase |
 |---|---|---|
-| no `FROM` | anyone sent it, or nobody did | `WHEN hungry LEARNED:` |
+| no `FROM` | anyone sent it, or nobody did | `WHEN hungry RECORDED:` |
 | `FROM peer` | the Sender plays the Role | `WHEN yielded, FROM opponent:` |
 | `FROM ?who` | anyone sent it; `?who` holds the Sender | `WHEN greeting, FROM ?who:` |
 | `FROM peer ?who` | the Sender plays the Role; `?who` holds it | `WHEN insulted, FROM peer ?who, …` (*noble_socializing*) |
@@ -173,8 +174,8 @@ Something sent has a Sender: a Cue or a Fact told by another Agent, a Goal asked
 - Any `FROM` leaves out what has no Sender. No `FROM` takes everything in.
 - On `TO` and on a Goal's endings, `FROM` is where that Pursuit's request came from. `Serving`'s apology runs only for a `bring` a Guest asked for, and `?guest` is that Guest.
 - An Agent's own `PURSUE` has no Sender, wherever it is written. `TO take_seat, FROM DIRECTOR:` takes no `PURSUE take_seat`, and such a Pursuit fails at once for want of a recipe.
-- What a Role setup does (`PURSUE take_seat`, `LEARN on_duty`) is sent by the Director, so it is `FROM DIRECTOR`.
-- On `LEARNED`, a `FROM` matches only a Fact told by an Agent or a Director, and only if it was new. `FROM` is never written on `FORGOTTEN`: nobody sends a forgetting.
+- What a Role setup does (`PURSUE take_seat`, `RECORD on_duty`) is sent by the Director, so it is `FROM DIRECTOR`.
+- On `RECORDED`, a `FROM` matches only a Fact told by an Agent or a Director, and only if it was new. `FROM` is never written on `FORGOTTEN`: nobody sends a forgetting.
 - `FROM DIRECTOR` is worked out when the Event arrives, so a Playbook never names a Plot.
 
 The full story of Senders, recipients and delivery is in *Messages*.
@@ -200,7 +201,7 @@ WHEN bring(?dish, ?) FAILED WITH sold_out(?dish), FROM patron ?guest:
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
-WHEN insulted, FROM peer ?who, SUITS sympathy AT -0.5, SHIFTS aggressiveness BY 0.3:
+WHEN insulted, FROM peer ?who, SUITS sympathy AT -0.5:
 ```
 
 A Trigger is a core and its clauses. The core reads left to right:
@@ -210,7 +211,7 @@ A Trigger is a core and its clauses. The core reads left to right:
 3. the kind word, if any;
 4. `WITH <reason>`, after `FAILED` only.
 
-The clauses come after, each after a `,`, in any order: `FROM …`, and the Labels `SUITS` and `SHIFTS` (*Precedence and Labels*). Tools write `FROM` first, then the Labels.
+The clauses come after, each after a `,`, in any order: `FROM …`, and the Label `SUITS` (*Precedence and Labels*). Tools write `FROM` first, then the Label.
 
 - The kind words, `WITH` and `FROM` are reserved, so the parser always knows where the item ends. So are `DIRECTOR`, `GAME` and `ME`.
 - A Trigger has no Context clause. The Context is a `GIVEN` Block under the header, and `WHEN insulted, GIVEN grudge(?who, ?):` is a parse error.
@@ -275,10 +276,12 @@ Spec: chapter 06, *Two different questions*, *Conditions*. For `PURSUING`, chapt
 
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
-WHEN hit, FROM opponent, SHIFTS aggressiveness BY 0.1:
+WHEN hit, FROM opponent:
     GIVEN stamina(?now) AND ?now > 1:
+        SHIFT aggressiveness BY 0.1
         UPDATE stamina(?now) TO stamina(?now - 1)
     GIVEN stamina(?now):
+        SHIFT aggressiveness BY 0.1
         FORGET stamina(?now)
         DO drop_sword
         TELL opponent yielded
@@ -304,9 +307,9 @@ WHEN duel_on, FROM DIRECTOR:
 - First match wins, top to bottom, however the Plans are ordered at runtime and whatever other Playbooks react to the same Trigger.
 - `ELSE` is optional, and comes last. An `ELSE` with no `GIVEN` before it is an error.
 - A Trigger Block holds a Body or `GIVEN`/`ELSE` Blocks, never both. A Statement before, between or after the `GIVEN`s is an error, because the Context is checked before any Statement runs. A Statement every case needs is written in each Plan, as `DO cheer` is, or the cases become one Plan with an `IF`.
-- The Plans share everything in the Trigger: the item and its kind word, the Placeholders it fills, `FROM`, and the Labels on the header. Both Plans for `hit` come from `opponent` and both shift `aggressiveness`.
+- The Plans share everything in the Trigger: the item and its kind word, the Placeholders it fills, `FROM`, and the Label on the header. Both Plans for `hit` come from `opponent`. Each shifts `aggressiveness` in its own Body, since no Statement is shared.
 - Each `GIVEN` fills its own Placeholders, so siblings may reuse a name: both Plans for `hit` fill `?now`. A Trigger Placeholder used by only some of the Plans is not reported as unused.
-- A single `GIVEN` or `ELSE` may carry its own `SHIFTS` Label, never `SUITS`: siblings never compete, so there is nothing for the Selection function to choose.
+- A `GIVEN` or `ELSE` never carries `SUITS`: siblings never compete, so there is nothing for the Selection function to choose.
 - A doc comment above the Trigger documents every Plan under it. One above a `GIVEN` or `ELSE` documents that Plan alone.
 - A `GIVEN` an earlier sibling always catches, such as `GIVEN stamina(?now):` above `GIVEN stamina(?now) AND ?now > 1:`, can never run and gets a warning. The fix is usually to move the narrower case up, which is what `WHEN hit` does.
 
@@ -325,7 +328,7 @@ WHEN duel_on, FROM DIRECTOR:
     DO cheer
 ```
 
-Both are accepted, with no warning. The `GIVEN` chain is worth writing when a case should let the Trigger fall through (no `ELSE`, next section), when a case needs its own `SHIFTS` Label, or when each case should show in the Trace as a Plan of its own. Otherwise the `IF` writes the shared Statements once.
+Both are accepted, with no warning. The `GIVEN` chain is worth writing when a case should let the Trigger fall through (no `ELSE`, next section), or when each case should show in the Trace as a Plan of its own. Otherwise the `IF` writes the shared Statements once.
 
 **Checks**
 
@@ -344,7 +347,8 @@ Spec: chapter 06, *Plans under one Trigger*. For Labels on a `GIVEN`, chapter 14
 WHEN scandal(?victim), FROM peer ?speaker:
     GIVEN grudge(?victim, ?):
         DO snigger
-    GIVEN grudge(?speaker, ?), SHIFTS sympathy BY -0.1:
+    GIVEN grudge(?speaker, ?):
+        SHIFT sympathy BY -0.1
         DO roll_eyes
     # no ELSE: gossip about strangers falls through to the next Playbook
 ```
@@ -389,7 +393,7 @@ WHEN served(?dish), FROM waiter:
     GIVEN sated:
         DO push_away(?dish)
     ELSE:
-        LEARN on_plate(?dish)
+        RECORD on_plate(?dish)
 ```
 
 A full Guest eats the roast. A hungry one falls through to the general Plan, which puts the roast on the plate.
@@ -455,7 +459,7 @@ TO resent(?who):
     IF grudge(?who, ?size):              # fills ?size, for this branch only
         UPDATE grudge(?who, ?size) TO grudge(?who, ?size + 1)
     ELSE:
-        LEARN grudge(?who, 1)
+        RECORD grudge(?who, 1)
 ```
 
 An `IF` condition fills Placeholders, like a Context. `?who` was filled by the Trigger, so the `IF` tests it; `?size` is new, and the `IF` fills it.
@@ -480,7 +484,7 @@ Regia has no `WHILE` and no counted loop. Repetition is written in three ways:
 |---|---|---|
 | once for every Match of a condition | `FOR EACH <condition>:` | `FOR EACH craves(?dish):` (*dining*) |
 | a recipe, round after round | a recipe ending in `PURSUE <its goal>, WITHOUT WAITING` | `TO strike:` (*duelling*) |
-| whenever something changes | a Plan triggered by the change | `WHEN hungry LEARNED:` (*dining*) |
+| whenever something changes | a Plan triggered by the change | `WHEN hungry RECORDED:` (*dining*) |
 
 `TO strike` above repeats: each round ends by starting the next and doesn't wait for it. It stops when its `GIVEN` or its `IF` no longer holds, or when `WHEN yielded` drops it. The waiting form, `PURSUE strike` inside `TO strike`, never repeats: each round would wait on the next, and none would ever be reached. With the recipe's own arguments and no `GIVEN` or `IF` around it, that is a warning.
 
@@ -490,7 +494,7 @@ From the second round on, a repeating recipe has no Sender: the Agent gave the G
 ```regia
 TO fight, FROM DIRECTOR:
     DO draw_sword
-    LEARN stamina(3)
+    RECORD stamina(3)
     PURSUE strike, WITHOUT WAITING
 ```
 

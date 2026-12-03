@@ -49,7 +49,7 @@ WHEN served(?dish), FROM waiter:
     GIVEN sated:
         DO push_away(?dish)
     ELSE:
-        LEARN on_plate(?dish)
+        RECORD on_plate(?dish)
 ```
 
 A Value in a Trigger slot has to match exactly, so it narrows the Plan to that value. The first Trigger Block is about the roast and nothing else; the second takes any dish. Both apply to a roast, and inside one Playbook the first in the text comes first, so the narrow one is written above the wide one (*Plans*, *Falling through*).
@@ -61,7 +61,7 @@ A Trigger slot holds a Value or a Placeholder, never an Expression. `WHEN wagere
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
 WHEN scandal(ME), FROM peer ?speaker:
-    SHIFT sympathy BY -0.2
+    SHIFT sympathy BY -20%
     TELL 50% OF peer wronged(ME, ?speaker)
     PURSUE resent(?speaker)
 
@@ -150,14 +150,15 @@ One case is spared the warning, because `?` can't fix it: a Trigger Placeholder 
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
-WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.8:
+WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.6:
     DO stand_up
     SIGNAL insult_thrown(?who)
 ```
 
 ```regia
 # `?_who` names who we ignore, so that the three ways read alike.
-WHEN insulted, FROM peer ?_who, SUITS sympathy AT 0.7, SHIFTS aggressiveness BY -0.1:
+WHEN insulted, FROM peer ?_who, SUITS sympathy AT 0.7:
+    SHIFT aggressiveness BY -0.1
     DO laugh
 ```
 
@@ -220,10 +221,10 @@ Spec: chapter 03, *Only what is certainly filled can be used*. For `IF`, chapter
 ```regia
 KIND hothead, LIKE noble:
     COUNT 2
-    bravery AT 0.9
+    bravery AT 0.8
     sympathy AT -0.4
     aggressiveness AT RANDOM(0.6, 1)
-    LEARN grudge(percival, 2)                # every hothead has a score to settle with Sir Percival
+    RECORD grudge(percival, 2)               # every hothead has a score to settle with Sir Percival
 ```
 
 Regia has one kind of Number. `2` and `0.9` are the same kind, so `5 = 5.0` holds.
@@ -235,7 +236,8 @@ Regia has one kind of Number. `2` and `0.9` are the same kind, so `5 = 5.0` hold
 | `0.5` | one half |
 
 - A decimal has a digit before the `.`: `0.5`, never `.5`. A `.` followed by a digit belongs to the number, so it never closes a Statement (*Syntax*).
-- A `-` straight before a digit, where a Value starts, is part of the number: `SHIFTS sympathy BY -0.3`.
+- A `-` straight before a digit, where a Value starts, is part of the number: `SHIFT sympathy BY -0.3`.
+- There is no leading `+`. A Number without a sign is positive, and `+3` or `BY +10%` is an error whose hint drops the `+`.
 - There are no exponents (`1e3`), digit separators (`1_000`) or other bases (`0xFF`).
 - How precise a decimal is depends on the Target. The language only promises that decimals exist.
 
@@ -244,15 +246,39 @@ The other written Value is a String, `"The feast is over, and the poisoner was n
 **Checks**
 
 - A number in a form Regia doesn't have: `.5`, an exponent, digit separators, another base → `R04_01-unsupported-number-form`
+- A `+` where a Value starts → `R04_09-unary-plus` (hint: drop the `+`)
 
 Spec: chapter 04, *Numbers*. For Strings, chapter 03.
+
+### Percentages
+
+[`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
+```regia
+WHEN scandal(ME), FROM peer ?speaker:
+    SHIFT sympathy BY -20%
+```
+
+A Propensity value can also be written as a percentage. `n%` is n/100, so `-20%` is `-0.2`, and the two spellings are interchangeable. Every Propensity lies in [-1, 1], so `0%` is neutral and `100%` and `-100%` are the two extremes.
+
+- `%` is allowed only where a Propensity value is written: after a `SUITS` value (`SUITS bravery AT 30%`), a `SHIFT` amount, and a starting value or `RANDOM` bound in Instancing (`bravery AT RANDOM(-60%, 60%)`). Before `OF` it writes the share of a count instead (`TELL 50% OF peer`, *Playbooks and Roles*). Anywhere else it is an error: `LET ?x BE 50%` and `WEIGHT 30%` have no meaning.
+- `%` follows the whole value it applies to: `BY ?x%`, `BY (?n * 2)%`, `BY -10%`. A `%` inside an Expression, `BY ?x * 10%`, is misplaced.
+- Decimals are allowed, `12.5%`, and so is a space before the `%`; tools write none.
+- Targets and the Trace always get the decimal: `-20%` reaches Jason as `-0.2`, and a `mood` entry says `-0.2` too. The Visual Editor and any formatter keep the spelling the writer chose.
+
+The showcase writes decimals, and a percentage where it reads better.
+
+**Checks**
+
+- A `%` neither directly before `OF` nor directly after a whole Propensity value → `R15_17-misplaced-percent-sign`
+
+Spec: chapter 04, *Percentages*. For where Propensity values are written, chapters 14 and 21.
 
 ## Expressions
 
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 WHEN finished_eating, FROM Guest ?g:
-    LEARN finished(?g)
+    RECORD finished(?g)
     IF COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3:     # three Guests in four
         ENTER farewell
 ```
@@ -270,7 +296,7 @@ An Expression is anything that works out to a Value: a Value, a filled Placehold
 
 From tightest to loosest: `*` and `/`, then `+` and `-`, then comparisons, then `NOT`, `AND` and `OR`. `NOT ?now - 1 = 0` means `NOT ((?now - 1) = 0)`.
 
-- `/` gives a decimal when the result isn't whole: `7 / 2` is `3.5`. There is no remainder and no whole-number division. `%` is never a remainder: it writes a share of a Role, `50% OF peer` (*Playbooks and Roles*).
+- `/` gives a decimal when the result isn't whole: `7 / 2` is `3.5`. There is no remainder and no whole-number division. `%` is never a remainder: it writes a share of a Role, `50% OF peer` (*Playbooks and Roles*), or a Propensity value, `BY -20%` (*Percentages*, above).
 - `=` only ever compares. It never fills a Placeholder (*Naming a value*, below). `?dish != roast` is the same test as `NOT ?dish = roast`, and the tools write `!=`.
 - Comparisons don't chain. `0 < ?h < 20` is an error whose hint is `0 < ?h AND ?h < 20`.
 - Spaces around operators are optional: `?h-10` is `?h - 10`, since names never hold `-`.
@@ -287,7 +313,7 @@ An Expression can stand in most places a Value can:
 | a Duration | `WAIT RANDOM(1, 3) SECONDS` (*duelling*) |
 | a Weight | `OPTION, WEIGHT ?grudges: PURSUE vent` (*noble_socializing*) |
 | the count of a recipient | `TELL 50% OF peer wronged(ME, ?speaker)` (*noble_socializing*) |
-| an argument in a Role setup | `LEARN purse(RANDOM(5, 20))` (*royal_banquet*) |
+| an argument in a Role setup | `RECORD purse(RANDOM(5, 20))` (*royal_banquet*) |
 
 It never stands in a Trigger slot, which matches what arrived, or in a declaration, which holds parameter names. To compare a Fact's number, match the Fact and compare the Placeholder: `GIVEN stamina(?now) AND ?now > 1:`.
 
@@ -296,7 +322,7 @@ It never stands in a Trigger slot, which matches what arrived, or in a declarati
 - An Expression in a Trigger slot → `R04_02-expression-in-trigger`
 - A chained comparison, `0 < ?h < 20` or `?a = ?b != ?c` → `R04_03-chained-comparison` (hint: `AND`)
 - Arithmetic, or `<` `>` `<=` `>=`, on something the source shows isn't a Number (`roast + 1`, `"hi" < 3`) → `R04_06-arithmetic-on-non-number`
-- `%` anywhere but before `OF` → `R15_17-misplaced-percent-sign`
+- A `%` inside an Expression, or anywhere but before `OF` or after a whole Propensity value → `R15_17-misplaced-percent-sign`
 
 Spec: chapter 04, *Expressions*, *Where Expressions can appear*. For `COUNT`, chapter 26; for Durations, chapter 12; for Weights, chapter 09; for counted recipients, chapter 15.
 
@@ -327,7 +353,7 @@ So `RANDOM(1, ?gold / 2)` is a whole roll whatever `?gold` holds. With 13 coins 
 - A whole roll with no whole number between its bounds has nothing to give. With one coin, `RANDOM(1, ?gold / 2)` runs from 1 to 0.5. In a Body that fails the Plan; in a condition the comparison holding it is false. The Spectator's `?gold >= 2` is the guard that keeps the roll in range.
 - Every `RANDOM(…)` is a fresh roll. The Spectator names its roll with `LET` because it uses it twice: once to lower the purse and once to tell the Director. Two `RANDOM`s would be two different stakes.
 - A roll can stand in a condition, for a Plan that applies only some of the time, and is never stored there: `IF RANDOM(1, 100) <= 30:` in `NobleSocializing` laughs three times in ten.
-- A roll in a Role setup is made once per Agent: `LEARN purse(RANDOM(5, 20))` gives every Guest its own purse.
+- A roll in a Role setup is made once per Agent: `RECORD purse(RANDOM(5, 20))` gives every Guest its own purse.
 - A starting Propensity value in Instancing is always a decimal roll, whatever its bounds look like: `sympathy AT RANDOM(0, 0.8)` (*Instancing*).
 
 Which rolls a seed covers is in *Randomness*.
@@ -395,7 +421,7 @@ WHEN duel_on, FROM DIRECTOR:
 
 ### What lasts is a Fact
 
-After the `UPDATE`, `?gold` still holds the old amount. When the run ends `?gold` and `?stake` are gone, and the purse lasts because it is a Fact, `purse(…)`, which the next duel matches again. A value that has to outlive a Plan run is learned as a Fact and read back by matching.
+After the `UPDATE`, `?gold` still holds the old amount. When the run ends `?gold` and `?stake` are gone, and the purse lasts because it is a Fact, `purse(…)`, which the next duel matches again. A value that has to outlive a Plan run is recorded as a Fact and read back by matching.
 
 **Checks**
 
@@ -409,7 +435,7 @@ Spec: chapter 04, *The Context tests, the Body fills*. For Options, chapter 09; 
 
 ## When a Number isn't a Number
 
-Slots have no types, so a Placeholder can hold a Name where a Number was meant. Nothing stops a Plan from learning `purse(roast)`.
+Slots have no types, so a Placeholder can hold a Name where a Number was meant. Nothing stops a Plan from recording `purse(roast)`.
 
 - The Transpiler reports every misuse it can see in the source: `roast + 1`, `"hi" < 3`.
 - At runtime, in a condition, a comparison that needs Numbers and doesn't get them is false. A Spectator whose purse holds `roast` fails `?gold >= 2`, takes the `ELSE`, and cheers without betting.

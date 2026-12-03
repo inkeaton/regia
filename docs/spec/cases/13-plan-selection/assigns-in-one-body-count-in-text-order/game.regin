@@ -1,0 +1,9 @@
+#! case: Givings made by one Body arrive in text order, so the last ASSIGN is the most recent
+#! rule: chapter 13, Defaults
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

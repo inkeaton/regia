@@ -1,0 +1,9 @@
+#! case: a Fact is added with RECORD; LEARN is a retired spelling
+#! rule: R08_09-retired-learn
+
+FACT seated
+CUE chair_free
+
+PLAYBOOK Guest:
+    WHEN chair_free:
+        LEARN seated.                    #! error R08_09-retired-learn

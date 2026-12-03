@@ -216,7 +216,7 @@ DURING betting:
         TELL Spectator duel_on
 
     WHEN wagered(?stake), FROM Spectator ?who:
-        LEARN wager(?who, ?stake)
+        RECORD wager(?who, ?stake)
 
     AFTER 20 SECONDS:                    # betting closes
         GIVEN wager(?backer, ?stake), HIGHEST ?stake, RANDOMLY:
@@ -260,7 +260,7 @@ Layers are switches in the graph pane's toolbar, each adding one kind of detail 
 | Entry and exit | on each Phase, the Custom Actions and `WAIT` of its `WHEN ENTERED` and `WHEN EXITED` Plans; lines from `WHEN EXITED, BY PARENT` marked `↑` | `DO open_doors` on `arrival`, `DO clear_tables` on `feast` |
 | Givings | on each Phase, a `+` line per `ASSIGN` and a `−` line per `REMOVE` from its Plans | `+ NobleSocializing` on `reception`; `− NobleSocializing` on `farewell`; `+ Keeping_watch` and `− NobleSocializing` on "any phase" |
 | Messages | on each Phase, its `TELL`, `ASK` and `SIGNAL` lines | `ASK Host TO open_feast` on `reception`; `ASK Guest TO take_leave` on `farewell`; `ASK Host TO honour(?winner)`, `TELL ?winner on_duty`, `ASK ?culprit TO take_leave` on "any phase" |
-| Knowledge | on each Phase, the Director's `LEARN`, `FORGET` and `UPDATE` | `LEARN seated(?g)` on `arrival`, `LEARN finished(?g)` on `feast`, the two `FORGET`s on "any phase" |
+| Knowledge | on each Phase, the Director's `RECORD`, `FORGET` and `UPDATE` | `RECORD seated(?g)` on `arrival`, `RECORD finished(?g)` on `feast`, the two `FORGET`s on "any phase" |
 | Subplots | a dashed node per Subplot, with a dashed "starts" edge from the Phase that starts it, and an "ends" mark on the Phase whose Plan runs `DROP SUBPLOT` | `Poisoning` and `HonorDuel` from `feast`; `HonorDuel` ends on `farewell` |
 | Roles | a box listing the Plot's Roles and their Role setups | the four Roles |
 | Plain comments | on each Phase, the plain comments in its Plans' Extents | `# however the feast ends` on `feast` |
@@ -297,7 +297,7 @@ flowchart TB
         p0["WHEN ENTERED<br/>+ Wagering → Spectator"]
         p1["WHEN Challenger EMPTIED"]
         p2["WHEN Defender EMPTIED"]
-        p3["WHEN Spectator ?who LEFT<br/>FOR EACH wager(?who, ?stake): FORGET"]
+        p3["WHEN Spectator ?who LEFT<br/>FORGET ALL wager(?who, ?)"]
         p4["WHEN EXITED, BY PARENT<br/>DO ring_bell"]
         subgraph challenge["challenge · INITIAL"]
             c1["WHEN ENTERED<br/>ASK Challenger TO issue_challenge"]
@@ -305,7 +305,7 @@ flowchart TB
         end
         subgraph betting
             b1["WHEN ENTERED<br/>TELL Spectator duel_on"]
-            b2["WHEN wagered(?stake), FROM Spectator ?who<br/>LEARN wager(?who, ?stake)"]
+            b2["WHEN wagered(?stake), FROM Spectator ?who<br/>RECORD wager(?who, ?stake)"]
             b3["AFTER 20 SECONDS · GIVEN wager(?backer, ?stake), HIGHEST ?stake, RANDOMLY<br/>ASK ?backer TO give_signal"]
             b4["AFTER 20 SECONDS · ELSE"]
             b5["AFTER 1 MINUTE"]
@@ -329,7 +329,7 @@ flowchart TB
 ```
 
 - A dashed `DURING PLOT` frame holds the `DURING PLOT` Plans and a box per Phase. The initial Phase is marked `INITIAL`. A Plot with no Phases is the frame alone.
-- Each Plan is a card: its Trigger, then a short line for every Statement of its Body (Custom Actions, `WAIT`, Givings, Messages, `LEARN`, `FORGET`, `UPDATE`, `SHIFT`, `START SUBPLOT`, `DROP SUBPLOT`), with `IF` and a Pick shown as their branches. No card is empty.
+- Each Plan is a card: its Trigger, then a short line for every Statement of its Body (Custom Actions, `WAIT`, Givings, Messages, `RECORD`, `FORGET`, `UPDATE`, `SHIFT`, `START SUBPLOT`, `DROP SUBPLOT`), with `IF` and a Pick shown as their branches. No card is empty.
 - `ENTER` and `END PLOT` are not lines on a card. They are the edges that leave it, to a Phase's box or to an `END PLOT` node, dotted for a timeout as in the Phase map.
 - A Subplot is a collapsed node with a "starts" edge from the Plan that starts it. Expanding it draws that Plot's own Phase map inside, read-only, whatever file it is in. To edit `HonorDuel` from `RoyalBanquet`'s drawing we choose "Open HonorDuel", which opens its own tab.
 
@@ -602,21 +602,20 @@ Spec: chapter 25, *Adding a transition*, *Where a new declaration lands*. For wh
 
 1. every reference it rewrites, by file: the `PLOT` line in `honor_duel.regia`, and in `royal_banquet.regia` the `RUNNING` test, `START SUBPLOT`, `DROP SUBPLOT`, the two `HonorDuel(?)` Triggers and `HonorDuel OVER Poisoning`;
 2. doc comments in the Program holding the exact old name as a whole word, each of which can be unticked: `RoyalBanquet`'s `#@desc: One evening at court. HonorDuel and Poisoning are started during the feast, as its Subplots.`;
-3. the file, when a Playbook or Plot is renamed and its file is named after it: `honor_duel.regia` becomes `duel.regia` through `moveFile`, which also rewrites `IMPORT "honor_duel"`. It can be unticked;
-4. competitions that flip: every pair of Plans ordered only by name whose winner the new name changes.
+3. the file, when a Playbook or Plot is renamed and its file is named after it: `honor_duel.regia` becomes `duel.regia` through `moveFile`, which also rewrites `IMPORT "honor_duel"`. It can be unticked.
 
 Plain comments are never rewritten. We confirm or cancel, and the whole rename is one undo step, across both files.
 
-A rename can change behaviour, because name order is the last resort of Plan selection (*Precedence and Labels*). In a throwaway banquet without `Keeping_watch OVER NobleSocializing ON scandal`, a knight's `scandal` would go to `Keeping_watch` because K comes before N. Renaming `Keeping_watch` to `Watch` reverses that, and the preview says so: "`WHEN scandal` in `NobleSocializing` will now beat the one in `Watch`".
+A rename never changes behaviour: where the relations leave a choice, Plan selection goes by Propensities and by the most recent, never by name (*Precedence and Labels*).
 
-Spec: chapter 25, *The rename preview*. For name order, chapter 13.
+Spec: chapter 25, *The rename preview*. For Plan selection, chapter 13.
 
 ## Deleting, and Extents
 
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 WHEN finished_eating, FROM Guest ?g:
-    LEARN finished(?g)
+    RECORD finished(?g)
     IF COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3:     # three Guests in four
         ENTER farewell
 
@@ -696,7 +695,7 @@ The Workspace's `graph(plot)` returns what a Plot means, not a drawing. `regia-g
 - the Plot: name, key, span, doc comments, `PRECEDENCE` relations;
 - its Roles: name, key, span, doc comments, Role setup Statements;
 - its Phases: name, key, `INITIAL`, doc comments, the spans of the `PHASE` line and of the `DURING` Block;
-- its Plans, in `DURING PLOT` and in each Phase: key, span, Trigger (text and kind), the plain comments of its Extent, and its Body as effects (`ENTER` targets, `END PLOT` Outcome, a `WAIT` before a transition, Givings, Messages, `LEARN`/`FORGET`/`UPDATE`, `SHIFT`, Custom Actions, `START SUBPLOT` with its Mappings, `DROP SUBPLOT`);
+- its Plans, in `DURING PLOT` and in each Phase: key, span, Trigger (text and kind), the plain comments of its Extent, and its Body as effects (`ENTER` targets, `END PLOT` Outcome, a `WAIT` before a transition, Givings, Messages, `RECORD`/`FORGET`/`UPDATE`, `SHIFT`, Custom Actions, `START SUBPLOT` with its Mappings, `DROP SUBPLOT`);
 - its Interface;
 - name origins: for every name the view mentions, its kind, its declaring file, and the import chain from the shown file.
 
@@ -744,7 +743,7 @@ The Trigger picker offers only what the Interface says can reach the Plot. The I
 
 ### Precedence and Labels
 
-With nothing selected, the Inspector lists the Plot's `PRECEDENCE` relations as written. They aren't drawn or edited from the graph. A rename that flips a pair left to name order says so in its preview. (*Precedence and Labels*)
+With nothing selected, the Inspector lists the Plot's `PRECEDENCE` relations as written. They aren't drawn or edited from the graph. (*Precedence and Labels*)
 
 ### Instancing
 

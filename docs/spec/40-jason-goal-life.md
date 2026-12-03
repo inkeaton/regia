@@ -42,7 +42,7 @@ The designer's ending Plans compile to plans for four generated goals, one per k
 - `Closing` is `none`, except on the `DROPPED` and `ENDED` endings a Playbook's take hands to its closing, which carry the closing's id (chapter 29, *The closing*). It lets a closing Playbook's own `DROPPED` and `ENDED` plans pass their guard for those endings and no others. `regia_reach`, the generated `-!g` and `regia.drop` always pass `none`; `REACHED` and `FAILED` carry it only so that the four kinds have one shape.
 - **`FROM`** is tested on the `Sender` argument, with the same tests as a Trigger's `source(S)` (chapter 39, *Who sent it*). A plain `FAILED` writes `_` for the Reason.
 - Each plan carries chapter 32's annotation with the Items **`reached(g)`, `dropped(g)`, `failed(g)` and `ended(g)`**, and the Givings guard of chapter 29, like any Playbook plan. The `DROPPED` and `ENDED` plans' guard also admits a closing of their Playbook named by `Closing` (chapter 29, *The guard*).
-- **First match wins** among a Playbook's `FAILED` Plans (chapter 11) with no extra code. `FAILED WITH r` and the plain `FAILED` below it share the Item `failed(g)`, at `Pos` 0 and 1, and chapter 32's step 3 keeps the lowest `Pos` among the applicable ones. When the Reason doesn't match, only the plain one is applicable.
+- **First match wins** among a Playbook's `FAILED` Plans (chapter 11) with no extra code. `FAILED WITH r` and the plain `FAILED` below it share the Item `failed(g)`, at `Pos` 0 and 1, and chapter 32's step 2 keeps the lowest `Pos` among the applicable ones. When the Reason doesn't match, only the plain one is applicable.
 - **An ending with no Plan.** `agent.asl` holds one no-op plan per kind, annotated `regia_noop`, which `selectOption` chooses only when it is the only option (chapter 32, step 0). So an ending nobody listens to is never a goal failure.
 - **An ending Plan that fails just stops** (chapter 05). `agent.asl` holds one `-!regia_<kind>(…)` plan per kind, context `true`, which writes the Plan's `failure` entry (*The cause entry*, below) and succeeds. Nothing else fires, and the Statements after the ending (`ENDED` after `FAILED`, the next level up) still run.
 
@@ -154,7 +154,7 @@ A `WHEN` Plan that fails with no Goal under it (`T04_01-operand-not-number` in `
 - Everywhere else it is `.intend(g)`.
 - `.intend` skips intentions flagged suspended, which only `.suspend` and `ConcurrentInternalAction` set. So `regia.wait` and `regia.act` suspend their intention the way Jason's `.wait` does, never through either (chapter 37), and a Pursuit waiting on a `DO` is still found.
 
-From `dining.regia:17`: `NOT PURSUING have_dinner` in `WHEN hungry LEARNED` is `not .intend(have_dinner)`.
+From `dining.regia:17`: `NOT PURSUING have_dinner` in `WHEN hungry RECORDED` is `not .intend(have_dinner)`.
 
 ## Order and intentions, in one table
 

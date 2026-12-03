@@ -1,0 +1,28 @@
+#! case: a Subplot no longer orders itself against its parent; only the Plot that starts it does
+#! rule: R13_14-retired-parent-relation
+
+GAME CUE insult_heard
+ACTION punch, sing
+
+PLAYBOOK Brawling:
+    WHEN insult_heard: DO punch.
+
+PLAYBOOK Drunkard:
+    WHEN insult_heard: DO sing.
+
+PLOT Tavern:
+    ROLE Patron:
+        ASSIGN Drunkard.
+    PHASE open INITIAL.
+
+    DURING open:
+        WHEN ENTERED:
+            START SUBPLOT Brawl, MAPPING Patron AS Fighter
+
+PLOT Brawl:
+    ROLE Fighter:
+        ASSIGN Brawling.
+    PHASE fight INITIAL.
+
+    PRECEDENCE:
+        PARENT OVER SELF ON insult_heard.       #! error R13_14-retired-parent-relation

@@ -23,7 +23,8 @@ TO take_leave, FROM DIRECTOR:
 
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
-WHEN challenged, FROM opponent, SUITS bravery AT 0.1, SHIFTS sympathy BY -0.3:
+WHEN challenged, FROM opponent, SUITS bravery BELOW -0.8:
+    SHIFT sympathy BY -0.3
     DO walk_to(door)
     DO leave_hall                        # out of the banquet, and out of the Program
 ```
@@ -120,7 +121,7 @@ Spec: chapter 19, *The Director hears about it*. For the hand count, chapter 26,
 [`plots/honor_duel.regia`](../showcase/plots/honor_duel.regia)
 ```regia
 WHEN Spectator ?who LEFT:
-    FOR EACH wager(?who, ?stake): FORGET wager(?who, ?stake)
+    FORGET ALL wager(?who, ?)
 ```
 
 `HonorDuel` records each Spectator's wager as a Fact of its own, and when betting closes the biggest backer is asked to drop the handkerchief:
@@ -237,7 +238,7 @@ Agents hear nothing of a cast change; only Directors do. The Challenger left alo
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
 WHEN REMOVED:
-    FOR EACH stamina(?left): FORGET stamina(?left)
+    FORGET ALL stamina(?)
 ```
 
 The Staging's ending is what fires `REMOVED` here. The Defender's own `REMOVED` Plan doesn't run: a leaver's Plans stop with it.
@@ -275,7 +276,7 @@ A Message to a Role is looked up when it is sent, so it simply reaches fewer Age
 
 ### Matching
 
-`COUNT(? PLAYS Guest)` drops as soon as a Guest leaves, but Facts the Director learned about it stay until a `LEFT` Plan forgets them. `FOR EACH` forgets every Fact that names the leaver in one line. (*Matching*)
+`COUNT(? PLAYS Guest)` drops as soon as a Guest leaves, but Facts the Director recorded about it stay until a `LEFT` Plan forgets them. `FORGET ALL` forgets every Fact that names the leaver in one line. (*Actions and time*)
 
 ### Playbooks and Roles
 

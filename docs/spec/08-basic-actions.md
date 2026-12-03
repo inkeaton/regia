@@ -1,14 +1,15 @@
 # Basic Actions
 
-The Actions built into Regia: changing the Agent's own Facts and Goals, sending, printing and waiting. Decided in the ticket *Basic Action set* (`.scratch/regia-2/issues/07-basic-action-set.md`). It builds on chapters 03–07 and replaces the list of basic actions in primer ch.4. Making `PURSUE` wait by default is recorded in `docs/adr/0005-pursue-waits-ask-does-not.md`. Pursuing twice, repeating and what a drop does to a waiting Body were revised in the ticket *A Goal's life: reached, dropped, repeated* (`.scratch/regia-revision/issues/02-goal-lifecycle.md`), with ADRs 0017 and 0018. Calling off a waiting Custom Action when its Plan stops was added in the ticket *Time and Actions in the game* (`.scratch/regia-revision/issues/19-time-and-actions.md`), with ADR 0038.
+The Actions built into Regia: changing the Agent's own Facts and Goals, sending, printing and waiting. Decided in the ticket *Basic Action set* (`.scratch/regia-2/issues/07-basic-action-set.md`). It builds on chapters 03–07 and replaces the list of basic actions in primer ch.4. Making `PURSUE` wait by default is recorded in `docs/adr/0005-pursue-waits-ask-does-not.md`. Pursuing twice, repeating and what a drop does to a waiting Body were revised in the ticket *A Goal's life: reached, dropped, repeated* (`.scratch/regia-revision/issues/02-goal-lifecycle.md`), with ADRs 0017 and 0018. Calling off a waiting Custom Action when its Plan stops was added in the ticket *Time and Actions in the game* (`.scratch/regia-revision/issues/19-time-and-actions.md`), with ADR 0038. `FORGET ALL` was added in the ticket *Forgetting every match* (`.scratch/syntax-amendments/issues/02-forgetting-every-match.md`), which brings forward chapter 26's post-2.0 shorthand.
 
 ## The set
 
 | Statement | Does | Fires |
 |---|---|---|
-| `LEARN f` | adds the Fact `f` | `WHEN f LEARNED` |
+| `RECORD f` | adds the Fact `f` | `WHEN f RECORDED` |
 | `FORGET f` | removes the Fact `f` | `WHEN f FORGOTTEN` |
-| `UPDATE f TO f2` | replaces `f` with `f2` (same Fact name) | `FORGOTTEN`, then `LEARNED` |
+| `FORGET ALL f` | removes every Fact that matches `f` | `WHEN f FORGOTTEN`, once per removed Fact |
+| `UPDATE f TO f2` | replaces `f` with `f2` (same Fact name) | `FORGOTTEN`, then `RECORDED` |
 | `PURSUE g` | starts a Pursuit of `g` and waits until it is reached | `TO g` |
 | `PURSUE g, WITHOUT WAITING` | starts a Pursuit of `g` and carries on | `TO g` |
 | `DROP g` | stops every Pursuit of `g` | `WHEN g DROPPED`, then `WHEN g ENDED` |
@@ -23,28 +24,29 @@ The Actions built into Regia: changing the Agent's own Facts and Goals, sending,
 | `PASS` | nothing: it fills a Block meant to be empty (chapter 01) | nothing |
 
 - Basic Actions are written **without `DO`**. Only Custom Actions take `DO` (`DO eat_food`), below.
-- Each Fact and Goal Action is worded like the Trigger kind it fires: `LEARN`/`LEARNED`, `FORGET`/`FORGOTTEN`, `DROP`/`DROPPED`, and `PURSUE` matches the Context test `PURSUING`. A Director's `DROP SUBPLOT P` fires `DROPPED` the same way (chapter 17).
-- Arguments follow chapter 03: Values, or Placeholders that are **certainly filled**. Expressions are allowed in any argument (chapter 04): `LEARN health(?h - 10)`. A blank (an unfilled Placeholder) is an error in every Basic Action. "Forget every `hates`" is written `FOR EACH hates(?x): FORGET hates(?x)` (chapter 26), and the error message suggests it.
-- The kind of a name must suit the Action: `LEARN` or `FORGET` with a Cue or a Goal, or `PURSUE` or `DROP` with a Fact or a Cue, is an error that suggests the right Action.
+- Each Fact and Goal Action is worded like the Trigger kind it fires: `RECORD`/`RECORDED`, `FORGET`/`FORGOTTEN`, `DROP`/`DROPPED`, and `PURSUE` matches the Context test `PURSUING`. A Director's `DROP SUBPLOT P` fires `DROPPED` the same way (chapter 17).
+- `LEARN`, the spelling of `RECORD` before 1.5, is an error with the hint "retired: write `RECORD f`" (`R08_09-retired-learn`). The word stays reserved (chapter 01, ADR 0052).
+- Arguments follow chapter 03: Values, or Placeholders that are **certainly filled**. Expressions are allowed in any argument (chapter 04): `RECORD health(?h - 10)`. A blank (an unfilled Placeholder) is an error in every Basic Action. The one exception is the pattern of `FORGET ALL` (*Forgetting every match*, below): "forget every `hates`" is written `FORGET ALL hates(?)`, and the error on `FORGET hates(?)` suggests it.
+- The kind of a name must suit the Action: `RECORD` or `FORGET` with a Cue or a Goal, or `PURSUE` or `DROP` with a Fact or a Cue, is an error that suggests the right Action.
 - A branch that does nothing is left out (`ELSE` is optional, chapter 06). Where a Block must be written and do nothing, its body is `PASS` (chapter 01).
 
 ## Facts
 
 ```regia
 WHEN insulted(?s):
-    LEARN hates(?s)
+    RECORD hates(?s)
 
 WHEN apology(?s):
     FORGET hates(?s)
 ```
 
-- **Learning a known Fact does nothing**, and `LEARNED` doesn't fire. **Forgetting an unknown Fact does nothing**, and `FORGOTTEN` doesn't fire. Neither one fails the Plan.
-- `LEARNED` and `FORGOTTEN` fire whatever caused the change, including these Actions (chapter 05). A Fact the Agent learned itself has no Sender.
-- **A game Fact** (`GAME FACT`, chapter 10) is the game's to keep. `LEARN`, `FORGET` or `UPDATE` on one works, but the game may undo it at its next report, so the Transpiler warns (`R08_07-edit-of-game-fact`). To remember what the game said, a Plan records a Fact of its own.
+- **Recording a known Fact does nothing**, and `RECORDED` doesn't fire. **Forgetting an unknown Fact does nothing**, and `FORGOTTEN` doesn't fire. Neither one fails the Plan.
+- `RECORDED` and `FORGOTTEN` fire whatever caused the change, including these Actions (chapter 05). A Fact the Agent recorded itself has no Sender.
+- **A game Fact** (`GAME FACT`, chapter 10) is the game's to keep. `RECORD`, `FORGET` or `UPDATE` on one works, but the game may undo it at its next report, so the Transpiler warns (`R08_07-edit-of-game-fact`). To remember what the game said, a Plan records a Fact of its own.
 
 ### Updating a Fact
 
-`UPDATE f TO f2` is shorthand for `FORGET f` followed by `LEARN f2`:
+`UPDATE f TO f2` is shorthand for `FORGET f` followed by `RECORD f2`:
 
 ```regia
 WHEN hit(?dmg):
@@ -54,8 +56,24 @@ WHEN hit(?dmg):
 
 - Both sides name the **same Fact**, and they may differ only in their arguments. `UPDATE health(?h) TO score(3)` is an error.
 - **The old Fact must be known.** If it isn't, the Plan fails, because a change from something that isn't there is a mistake rather than a no-op. (A plain `FORGET` of an unknown Fact does nothing.) What failing does is in chapter 11 (`11-failure.md`).
-- It fires exactly what the pair would: `FORGOTTEN` for the old Fact, then `LEARNED` for the new one. If both sides are equal, nothing changes and nothing fires.
+- It fires exactly what the pair would: `FORGOTTEN` for the old Fact, then `RECORDED` for the new one. If both sides are equal, nothing changes and nothing fires.
 - `TO` here is a destination, one of the two closed exceptions to the rule that `TO` introduces a Goal (chapter 01, ADR 0043). The retired spelling `CHANGE f TO f2` is an error (`R08_08-retired-change`).
+
+### Forgetting every match
+
+`FORGET ALL f` removes every known Fact that matches the pattern `f`:
+
+```regia
+WHEN Spectator ?who LEFT:
+    FORGET ALL wager(?who, ?)
+```
+
+- The pattern's slots are **blanks** (`?`, or `?_name` to say what is ignored, chapter 03), **Placeholders that are certainly filled**, and **Values**. An Expression may fill a slot, as in any argument (chapter 04). `ALL` keeps its sense of "every", as in a Quota (chapter 18).
+- A **named Placeholder that isn't filled** (`FORGET ALL wager(?who, ?stake)` with `?stake` new) is an error that suggests `?` (`R08_10-unfilled-placeholder-in-forget-all`): it would fill nothing the Plan can use.
+- It removes each match whatever its source (the Agent's own, told, or the game's), and fires **one `FORGOTTEN` per removed Fact**, in no specified order. With no match it does nothing, and the Plan doesn't fail. It does what `FOR EACH wager(?who, ?stake): FORGET wager(?who, ?stake)` does (chapter 26), which stays valid.
+- **Without a blank** it is a plain `FORGET`, and the Transpiler warns (`R08_11-forget-all-without-blank`, hint: write `FORGET f`).
+- A blank in a plain `FORGET` stays an error (`R08_01-unfilled-action-argument`, hint: write `FORGET ALL f`). Only `FORGET` takes `ALL`: "drop every `avenge`" is `FOR EACH avenge(?who): DROP avenge(?who)`.
+- A Director uses it on its own Facts like `FORGET` (chapter 20). On a game Fact it gets `R08_07-edit-of-game-fact`, like `FORGET`.
 ## Goals
 
 ### Pursuing
@@ -157,7 +175,7 @@ WHEN intruder_seen(?x):
       DO pour_poison
 
   WHEN poison_cup REACHED:
-      LEARN poured
+      RECORD poured
   ```
 
   There is no Trigger on an Action's result in 2.0.
@@ -175,16 +193,20 @@ Every keyword is listed in chapter 01, *Reserved words* (`01-statements-and-bloc
 
 **Errors**
 
-- `R08_01-unfilled-action-argument` A blank (an unfilled Placeholder) in a Basic Action's argument (for `FORGET`, the hint suggests `FOR EACH`).
-- `R08_02-wrong-kind-for-action` A name whose kind doesn't suit the Action: `LEARN`/`FORGET`/`UPDATE` with a Cue or a Goal, `PURSUE`/`DROP` with a Fact or a Cue, `DROP` with a Plot (hint: `DROP SUBPLOT P`, chapter 17), `DO` with anything but a Custom Action (the message suggests the right Action).
+- `R08_01-unfilled-action-argument` A blank (an unfilled Placeholder, `?` or `?_name`) in a Basic Action's argument, outside a `FORGET ALL` pattern (for `FORGET`, the hint suggests `FORGET ALL`; for the others, `FOR EACH`).
+- `R08_02-wrong-kind-for-action` A name whose kind doesn't suit the Action: `RECORD`/`FORGET`/`UPDATE` with a Cue or a Goal, `PURSUE`/`DROP` with a Fact or a Cue, `DROP` with a Plot (hint: `DROP SUBPLOT P`, chapter 17), `DO` with anything but a Custom Action (the message suggests the right Action).
 - `R08_03-misused-do` A Custom Action without `DO`, or `DO` before a Basic Action.
 - `R08_04-update-to-another-fact` `UPDATE f TO f2` with two different Facts.
 - `R08_05-wrong-trailing-clause` A trailing clause other than `, WITHOUT WAITING`, or one on a Statement other than `PURSUE` and `DO`.
 - `R08_08-retired-change` The retired `CHANGE f TO f2` (hint: `UPDATE f TO f2`).
+- `R08_09-retired-learn` The retired `LEARN f` (hint: retired: write `RECORD f`).
+- `R08_10-unfilled-placeholder-in-forget-all` A named Placeholder in a `FORGET ALL` pattern that isn't certainly filled (hint: write `?`).
+
 **Warnings**
 
 - `R08_06-endless-self-pursuit` A waiting `PURSUE g` in a `TO g` Plan, with the Trigger's own arguments and no `GIVEN` or `IF` around it: the Goal can never be reached (hint: `, WITHOUT WAITING` repeats).
-- `R08_07-edit-of-game-fact` `LEARN`, `FORGET` or `UPDATE` on a game Fact, by an Agent or a Director: the game may undo it (hint: record a Fact of the Program's own).
+- `R08_07-edit-of-game-fact` `RECORD`, `FORGET` (`FORGET ALL` included) or `UPDATE` on a game Fact, by an Agent or a Director: the game may undo it (hint: record a Fact of the Program's own).
+- `R08_11-forget-all-without-blank` `FORGET ALL f` where `f` has no blank: it is a plain `FORGET` (hint: write `FORGET f`).
 
 ## Trace entries
 
@@ -196,7 +218,7 @@ Every keyword is listed in chapter 01, *Reserved words* (`01-statements-and-bloc
 
 For *The full ASL mapping* to pick up:
 
-- `LEARN`, `FORGET`, `UPDATE`, `PRINT` and `PASS` in Jason: chapter 39 (`39-jason-plan-bodies.md`). Any Target must raise no event when `LEARN` or `FORGET` changes nothing, so `LEARNED`/`FORGOTTEN` Plans don't run.
+- `RECORD`, `FORGET`, `FORGET ALL`, `UPDATE`, `PRINT` and `PASS` in Jason: chapter 39 (`39-jason-plan-bodies.md`). Any Target must raise no event when `RECORD` or `FORGET` changes nothing, so `RECORDED`/`FORGOTTEN` Plans don't run. `FORGET ALL` must raise one event, and write one `fact` entry, per removed Fact.
 - `PURSUE g` maps to `!g`, and `PURSUE g, WITHOUT WAITING` to `!!g`. Nothing is joined: a second `!g` is a second Pursuit. Any Target must give each Pursuit an identity its endings and the Trace can carry. In Jason, the `regia_pursuit(Id)` annotation (chapters 39 and 40).
 - `PURSUING g` in a `TO g` Plan must leave out the Plan's own Pursuit. In Jason, `.intend` with the Plan's own Pursuit `Id` left out (chapter 40).
 - `DROP g` must stop every level of chapter 08's steps and raise `DROPPED` and `ENDED` for each, innermost first. A waiting Body whose Goal is dropped stops with no failure. In Jason, `regia.drop(G)`, whose walker `regia.stop_playbook` shares (chapter 40).
@@ -205,7 +227,7 @@ For *The full ASL mapping* to pick up:
 
 All of this chapter is in 1.5 (ADR 0025). A recipe that repeats still has no Sender from its second round on; it just can't be written `FROM ME`. The build-time warning for `TO patrol, FROM DIRECTOR:` is `R38_05-pursue-without-me-recipe`, which is later, so in 1.5 that round fails at run time with `T11_04-goal-found-no-plan` only.
 
-Decided in the ticket *The Regia 1.5 cut* (`.scratch/regia-revision/issues/22-the-1-5-cut.md`). `UPDATE`, which replaced `CHANGE`, and `R08_08-retired-change` in the ticket *`TO` and `FROM` outside Triggers* (`.scratch/syntax-review/issues/05-to-and-from.md`).
+Decided in the ticket *The Regia 1.5 cut* (`.scratch/regia-revision/issues/22-the-1-5-cut.md`). `UPDATE`, which replaced `CHANGE`, and `R08_08-retired-change` in the ticket *`TO` and `FROM` outside Triggers* (`.scratch/syntax-review/issues/05-to-and-from.md`). `RECORD`, which replaced `LEARN`, and `R08_09-retired-learn` in the ticket *The Fact words* (`.scratch/syntax-amendments/issues/01-the-fact-words.md`), with ADR 0052. `FORGET ALL`, `R08_10` and `R08_11` in the ticket *Forgetting every match* (`.scratch/syntax-amendments/issues/02-forgetting-every-match.md`).
 
 ## Not decided here
 

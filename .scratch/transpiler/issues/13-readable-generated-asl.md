@@ -40,6 +40,8 @@ Agreed with Edoardo on 2026-11-27. Edoardo widened the question at the start of 
   - `regia.start_staging` → `.create_agent` (to confirm on JaCaMo 1.3.1).
   
   `LEARN` and `FORGET` lose their guards (`brf`, and `.abolish` on nothing raises nothing).
+
+  *Amended 2026-12-03* (`.scratch/syntax-amendments/`): `LEARN` is now `RECORD` (ADR 0052); `FORGET ALL` maps to the same `.abolish`; the `SHIFTS` Label is retired, so `effects` is gone and `regia.shift` serves only `SHIFT` (ADR 0053).
 - **Kept**, each with its reason written where it is defined:
   - `regia.act`, `regia.trace`, `regia.send` (now taking a list), `regia.weighted_pick`, `regia.goal_failed` and the link calls (reason 1);
   - `regia.wait`, which now also clamps (reason 2);

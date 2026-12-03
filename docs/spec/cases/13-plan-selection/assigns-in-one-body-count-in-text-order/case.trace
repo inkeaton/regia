@@ -1,0 +1,14 @@
+> start
+> cue link give_beta_alpha
+guard_1: GIVE Beta TO guard_1 AS Guard IN director:Watch
+guard_1: GIVE Alpha TO guard_1 AS Guard IN director:Watch
+> cue guard_1 poke
+guard_1: PLAN Alpha: WHEN poke IN director:Watch OVER Beta: WHEN poke IN director:Watch BY RECENCY
+guard_1: DO act_alpha
+# both given again, the other way round
+> cue link give_alpha_beta
+guard_1: GIVE Alpha TO guard_1 AS Guard IN director:Watch
+guard_1: GIVE Beta TO guard_1 AS Guard IN director:Watch
+> cue guard_1 poke
+guard_1: PLAN Beta: WHEN poke IN director:Watch OVER Alpha: WHEN poke IN director:Watch BY RECENCY
+guard_1: DO act_beta

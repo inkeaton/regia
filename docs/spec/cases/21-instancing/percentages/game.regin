@@ -1,0 +1,17 @@
+#! case: a starting Propensity value, or each RANDOM bound, may be a percentage
+#! rule: R21_07-wrong-propensity-value
+#! rule: R15_17-misplaced-percent-sign
+
+IMPORT "banquet"
+
+ROOT Banquet
+
+KIND coward, PLAYS Guest:
+    COUNT 1
+    bravery AT -80%
+    sympathy AT RANDOM(20%, 80%)
+
+KIND hero, PLAYS Guest:
+    COUNT 1
+    bravery AT 110%                   #! error R21_07-wrong-propensity-value
+    sympathy AT RANDOM(20, 80)%       #! error R15_17-misplaced-percent-sign

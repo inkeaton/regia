@@ -5,7 +5,7 @@ FACT grievance(quarrel), accused(person)
 
 PLOT HonorDuel(quarrel):
     ROLE Challenger:
-        LEARN grievance(?quarrel).
+        RECORD grievance(?quarrel).
     ROLE Defender:
-        LEARN accused(?who).             #! error R16_04-placeholder-in-setup
+        RECORD accused(?who).             #! error R16_04-placeholder-in-setup
     PHASE standoff INITIAL.

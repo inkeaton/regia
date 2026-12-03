@@ -89,7 +89,7 @@ A Placeholder is **not** a programming variable:
 
 - It is **filled by matching**, or **once by `LET`** in the Body (`LET ?dmg BE RANDOM(1, 6)`, see chapter 04). It is never reassigned.
 - It is filled **once per Plan run**, and keeps that value until the run ends.
-- It is gone when the run ends. Anything an Agent must remember, or that changes over time, is a Fact: `FORGET counter(3)`, `LEARN counter(4)`.
+- It is gone when the run ends. Anything an Agent must remember, or that changes over time, is a Fact: `FORGET counter(3)`, `RECORD counter(4)`.
 
 ## Where Placeholders are filled and used
 
@@ -124,7 +124,7 @@ IF owes(?debtor, ?lender) AND hates(?lender):
 
 ### "Don't care": `?`
 
-A bare `?` fills a slot without naming it: `IF hates(?)` means "I hate someone". Every `?` is independent of the others and can't be used in the Body. A named Placeholder that is filled but never used gets a warning suggesting `?`.
+A bare `?` fills a slot without naming it: `IF hates(?)` means "I hate someone". Every `?` is independent of the others and can't be used in the Body, except in the pattern of `FORGET ALL hates(?)` ("forget everyone I hate", chapter 08). A named Placeholder that is filled but never used gets a warning suggesting `?`.
 
 A named Placeholder is **used** when any of these holds:
 
@@ -168,7 +168,7 @@ When several matches satisfy the Context, the Agent uses **one**, and **the lang
 - `R03_03-role-as-value` A Role name used as a Value, as an argument or in an Expression (hint: fill a Placeholder with `FROM Role ?x`).
 - `R03_04-unfilled-placeholder` A Placeholder used in the Body that was never filled, or used before the Statement that fills it. Its *never filled* part is an absence check (chapter 23).
 - `R03_05-maybe-unfilled-placeholder` A Placeholder used that isn't certainly filled: filled only under `NOT`, or in only some branches of an `OR`, an `IF` or a `RANDOMLY` (the message names the branch).
-- `R03_06-dont-care-in-body` A bare `?`, or a `?_name`, in the Body.
+- `R03_06-dont-care-in-body` A bare `?`, or a `?_name`, in the Body. Not in a `FORGET ALL` pattern, where it belongs, nor in a Basic Action's argument, which gets `R08_01-unfilled-action-argument` instead (chapter 08).
 - `R03_09-me-in-plot` `ME` in a Plot, a Role setup included.
 - `R03_10-undeclared-name` A Name that isn't declared with `NAME` (the hint names the closest declared Name).
 - `R03_11-misused-name-declaration` A `NAME` line with parameters, `AS` or `GAME`, or inside a `PLAYBOOK` or `PLOT`.

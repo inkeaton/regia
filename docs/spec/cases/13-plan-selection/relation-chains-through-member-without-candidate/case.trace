@@ -1,0 +1,7 @@
+> start
+> cue link give_all
+guard_1: GIVE Charlie TO guard_1 AS Guard IN director:Watch
+# Charlie is the most recent, and Alpha still ranks above it through Mid
+> cue guard_1 poke
+guard_1: PLAN Alpha: WHEN poke IN director:Watch OVER Charlie: WHEN poke IN director:Watch BY PRECEDENCE
+guard_1: DO act_alpha

@@ -122,7 +122,7 @@ DURING reception:
 2.0 has only `WAIT`. These belong to later versions (map: *Out of scope*):
 
 - **Repeating Triggers** (`EVERY 10 SECONDS:`). Until they exist, a repeating Cue such as `digestion_check` is an External Cue that the game sends.
-- **Timeout clauses** on waiting Statements (`PURSUE g, WITHIN 30 SECONDS`, `DO a, WITHIN …`), and the reserved trailing clauses on Message Statements (chapter 07). A Body that must not wait too long on a Goal starts it `WITHOUT WAITING` and uses `WAIT d, UNTIL` on a Fact its `REACHED` Plan learns.
+- **Timeout clauses** on waiting Statements (`PURSUE g, WITHIN 30 SECONDS`, `DO a, WITHIN …`), and the reserved trailing clauses on Message Statements (chapter 07). A Body that must not wait too long on a Goal starts it `WITHOUT WAITING` and uses `WAIT d, UNTIL` on a Fact its `REACHED` Plan records.
 - **The game's time scale.** The clock stops while the game is paused, but a game running at double speed doesn't make Durations shorter. That needs a clock the game owns.
 
 So in 2.0, nothing to do with time can fail a Plan except a Duration that isn't a Number, and the limit of a `WAIT … UNTIL` running out is not a failure.

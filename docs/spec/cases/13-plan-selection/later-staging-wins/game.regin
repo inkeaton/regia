@@ -1,0 +1,9 @@
+#! case: between two Stagings of one Subplot, the one its parent started last wins, whichever Giving the Agent received last
+#! rule: chapter 13, Defaults
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

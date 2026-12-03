@@ -1,0 +1,16 @@
+#! case: a starting Propensity value lies between -1 and 1, for a Trait as for a Mood
+#! rule: R21_07-wrong-propensity-value
+
+IMPORT "banquet"
+
+ROOT Banquet
+
+KIND coward, PLAYS Guest:
+    COUNT 1
+    bravery AT -0.8
+    sympathy AT -0.5
+
+KIND hero, PLAYS Guest:
+    COUNT 1
+    bravery AT 1.5                    #! error R21_07-wrong-propensity-value
+    sympathy AT RANDOM(-1, 1)

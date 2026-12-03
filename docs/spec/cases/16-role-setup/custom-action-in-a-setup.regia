@@ -1,4 +1,4 @@
-#! case: a Role setup holds only ASSIGN, LEARN and PURSUE
+#! case: a Role setup holds only ASSIGN, RECORD and PURSUE
 #! rule: R16_02-wrong-statement-in-setup
 
 ACTION wave

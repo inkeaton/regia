@@ -1,6 +1,6 @@
 # Goals and Triggers
 
-What Goals are, how they are declared, and every kind of Trigger a Plan can start from. Decided in the ticket *Goals and Trigger kinds* (`.scratch/regia-2/issues/05-goals-and-trigger-kinds.md`). It builds on *Parameters and Placeholders* (`03-parameters-and-placeholders.md`) and replaces the Goal and trigger-type parts of primer ch.2–4. The choice to treat Fact changes and Goals as Trigger kinds, with Cues kept momentary, is recorded in `docs/adr/0003-events-are-momentary-fact-changes-are-trigger-kinds.md`. Pursuits, the `REACHED` and `ENDED` Trigger kinds and what a Director hears of a Goal were revised in the ticket *A Goal's life: reached, dropped, repeated* (`.scratch/regia-revision/issues/02-goal-lifecycle.md`), with ADR 0017. The `BY` clause, and `WITH` on `FAILED`, were added in the ticket *Failure a Plan can read, and answers to an `ASK`* (`.scratch/regia-revision/issues/03-failure-and-replies.md`), with ADR 0019. `EVENT` was renamed `CUE`, and **Event** became the general word for what starts a Plan, in the ticket *Words that do several jobs, and syntax nobody used* (`.scratch/regia-revision/issues/20-words-and-syntax.md`), with ADR 0039. `FROM` and `BY` became clauses written after a `,` in the ticket *The comma* (`.scratch/syntax-review/issues/02-the-comma.md`), which applies ADR 0041.
+What Goals are, how they are declared, and every kind of Trigger a Plan can start from. Decided in the ticket *Goals and Trigger kinds* (`.scratch/regia-2/issues/05-goals-and-trigger-kinds.md`). It builds on *Parameters and Placeholders* (`03-parameters-and-placeholders.md`) and replaces the Goal and trigger-type parts of primer ch.2–4. The choice to treat Fact changes and Goals as Trigger kinds, with Cues kept momentary, is recorded in `docs/adr/0003-events-are-momentary-fact-changes-are-trigger-kinds.md`. Pursuits, the `REACHED` and `ENDED` Trigger kinds and what a Director hears of a Goal were revised in the ticket *A Goal's life: reached, dropped, repeated* (`.scratch/regia-revision/issues/02-goal-lifecycle.md`), with ADR 0017. The `BY` clause, and `WITH` on `FAILED`, were added in the ticket *Failure a Plan can read, and answers to an `ASK`* (`.scratch/regia-revision/issues/03-failure-and-replies.md`), with ADR 0019. `EVENT` was renamed `CUE`, and **Event** became the general word for what starts a Plan, in the ticket *Words that do several jobs, and syntax nobody used* (`.scratch/regia-revision/issues/20-words-and-syntax.md`), with ADR 0039. `FROM` and `BY` became clauses written after a `,` in the ticket *The comma* (`.scratch/syntax-review/issues/02-the-comma.md`), which applies ADR 0041. `LEARNED` was renamed `RECORDED` in the ticket *The Fact words* (`.scratch/syntax-amendments/issues/01-the-fact-words.md`), with ADR 0052.
 
 In the examples, the Context is written as the `IF` directly under the Trigger, as in chapter 03. Chapter 06 (`06-context-and-control-flow.md`) replaces this with `GIVEN`.
 
@@ -87,10 +87,10 @@ WHEN insult_heard(?s):
 A **Cue** (`CUE food_served`) is something that happens and is over once noticed. It triggers Plans and leaves nothing behind:
 
 - it can't be tested in a Context: `IF food_served` is an error;
-- it can't be added with `LEARN` or removed with `FORGET`;
+- it can't be added with `RECORD` or removed with `FORGET`;
 - a Plan that needs to remember it records a Fact.
 
-A Fact lasts until it is forgotten, and a Context can test it at any time. Both can trigger Plans: a Cue when it happens, a Fact when it is learned or forgotten.
+A Fact lasts until it is forgotten, and a Context can test it at any time. Both can trigger Plans: a Cue when it happens, a Fact when it is recorded or forgotten.
 
 A Signal is a Cue that an Agent sends to a Director. The Director reacts to it like any other Cue.
 
@@ -98,7 +98,7 @@ A Signal is a Cue that an Agent sends to a Director. The Director reacts to it l
 
 ## Events
 
-An **Event** is anything that happens to an Agent or a Director and can start a Plan: a Cue, a Fact learned or forgotten, a Goal pursued or over, a Phase entered or left, a Playbook given or taken away, a Role joined, left or emptied, a Phase's timeout. A Trigger names one Event, and each sort of Event is a Trigger kind (below). This is the meaning a *triggering event* has in Jason, so an Event and the Target's event are the same thing (chapter 28).
+An **Event** is anything that happens to an Agent or a Director and can start a Plan: a Cue, a Fact recorded or forgotten, a Goal pursued or over, a Phase entered or left, a Playbook given or taken away, a Role joined, left or emptied, a Phase's timeout. A Trigger names one Event, and each sort of Event is a Trigger kind (below). This is the meaning a *triggering event* has in Jason, so an Event and the Target's event are the same thing (chapter 28).
 
 ## Trigger kinds
 
@@ -107,7 +107,7 @@ Each sort of Event a Plan can start from is a **Trigger kind**. Each is written 
 | Trigger kind | Written |
 |---|---|
 | A Cue happens (including a Signal, at a Director) | `WHEN insult_heard(?s):` |
-| A Fact is learned | `WHEN hates(?h) LEARNED:` |
+| A Fact is recorded | `WHEN hates(?h) RECORDED:` |
 | A Fact is forgotten | `WHEN hates(?h) FORGOTTEN:` |
 | A Goal is pursued (a recipe) | `TO find_food:` |
 | A Goal is reached | `WHEN find_food REACHED:` |
@@ -122,7 +122,7 @@ Each sort of Event a Plan can start from is a **Trigger kind**. Each is written 
 | A Playbook is given to the Agent or taken away (Playbook Plans) | `WHEN ASSIGNED:`, `WHEN REMOVED:` (chapter 15) |
 
 ```regia
-WHEN hates(?h) LEARNED:
+WHEN hates(?h) RECORDED:
     DO glare_at(?h)
 
 TO avenge(?who):
@@ -133,10 +133,11 @@ WHEN avenge(?who) DROPPED:
     PRINT("Let it go.")
 ```
 
-- **Fact Triggers always have a kind word.** `WHEN hates(?h):` is an error; the Transpiler knows `hates` is a Fact and suggests `LEARNED` or `FORGOTTEN`. So a reader never has to look up whether a bare name is a Fact or a Cue.
-- **The kind word follows the item**, using a participle: `LEARNED`, `FORGOTTEN`, `REACHED`, `DROPPED`, `FAILED`, `ENDED`. A Trigger with no written item (`WHEN ENTERED:`, `WHEN ASSIGNED:`) has the kind word alone, its subject being this Phase or this Playbook. Both follow chapter 01's rule for where condition words go.
-- **`LEARNED` and `FORGOTTEN` fire whatever caused the change**: the game, a message, or the Agent's own `LEARN` and `FORGET`.
-- **A kind word must suit the item.** `WHEN food_served LEARNED` (a Cue) or `WHEN find_food LEARNED` (a Goal) is an error.
+- **Fact Triggers always have a kind word.** `WHEN hates(?h):` is an error; the Transpiler knows `hates` is a Fact and suggests `RECORDED` or `FORGOTTEN`. So a reader never has to look up whether a bare name is a Fact or a Cue.
+- **The kind word follows the item**, using a participle: `RECORDED`, `FORGOTTEN`, `REACHED`, `DROPPED`, `FAILED`, `ENDED`. A Trigger with no written item (`WHEN ENTERED:`, `WHEN ASSIGNED:`) has the kind word alone, its subject being this Phase or this Playbook. Both follow chapter 01's rule for where condition words go.
+- **`RECORDED` and `FORGOTTEN` fire whatever caused the change**: the game, a message, or the Agent's own `RECORD` and `FORGET`.
+- `LEARNED`, the kind word's spelling before 1.5, is an error with the hint "retired: write `RECORDED`" (`R05_14-retired-learned`). The word stays reserved (chapter 01, ADR 0052).
+- **A kind word must suit the item.** `WHEN food_served RECORDED` (a Cue) or `WHEN find_food RECORDED` (a Goal) is an error.
 - **A `TO` Plan is an ordinary Plan**: Placeholders in its Trigger, a Context, Labels and a Body follow the same rules as in a `WHEN` Plan.
 - **`WHEN` reacts to an Event.** Plot Phases no longer use `ON ENTER` / `ON EXIT`; Phase entry and exit are `WHEN` Triggers, `WHEN ENTERED:` and `WHEN EXITED:` (chapter 20). The two Triggers without `WHEN` are `TO g:`, a Goal's recipe, and `AFTER d:`, a Phase's timeout (chapter 12), which reads as a time and is still an Event: the Phase's time running out.
 
@@ -179,7 +180,7 @@ A Trigger can say where its item came from with `FROM`. Something that was **sen
 | `FROM Guest ?who` | a sender playing `Guest`, and fills `?who` with it |
 | `FROM DIRECTOR` | the Director of any Plot that currently gives this Playbook to the Agent |
 | `FROM GAME` | what the game sent or reported, and nothing an Agent or a Director sent |
-| `FROM ME` | what the Agent caused itself: its own `PURSUE`, `LEARN` or `UPDATE` |
+| `FROM ME` | what the Agent caused itself: its own `PURSUE`, `RECORD` or `UPDATE` |
 | `FROM a OR b` | any of the alternatives (below) |
 
 ```regia
@@ -200,7 +201,7 @@ TO vent, FROM ME:                         # nobody can ask me to
 
 - `?who` follows the Placeholder rules of chapter 03: filled once, by matching. A Director can send it Messages, `ASSIGN … TO ?who` and map it onto a Role (chapter 20).
 - `FROM DIRECTOR` is worked out at runtime, so a Playbook never names a Plot and stays Plot-independent. A Goal from a Director whose Plot doesn't give this Playbook doesn't match.
-- `FROM` is an error on `FORGOTTEN`. On `LEARNED`, a Sender form matches only a Fact told by another Agent or a Director, and only when the Fact was new (chapter 07).
+- `FROM` is an error on `FORGOTTEN`. On `RECORDED`, a Sender form matches only a Fact told by another Agent or a Director, and only when the Fact was new (chapter 07).
 - On `REACHED`, `DROPPED`, `FAILED` and `ENDED`, `FROM` means **where that Pursuit's request came from**, as on `TO g, FROM …`: `WHEN find_sword FAILED, FROM DIRECTOR:` (chapter 11). The Agent who pursued a Goal that was asked of it is named with `BY` (next section).
 - Messages between Agents use these same forms (chapter 07, `07-messaging.md`).
 - On a Cue Trigger, a quantity before the Role (`FROM ALL Guest`, `FROM 3 OF Guest`, `FROM 50% OF Guest`) makes a Quota Trigger, which waits until enough different Agents of the Role have sent the Cue (chapter 18, `18-quota-triggers.md`). The same quantities work after `BY`.
@@ -213,14 +214,14 @@ The game and the Agent itself are **not Senders** (ADR 0020). A Sender form (`FR
 |---|---|---|
 | a Cue, in a Playbook | a Cue from the game | error: an Agent never sends to itself (chapter 07) |
 | a Cue, in a Plot | a Cue from the game, not a Signal | error: `ME` is not a word of a Plot (chapter 03) |
-| `LEARNED`, in a Playbook | a Fact the game reported | a Fact from the Agent's own `LEARN` or `UPDATE` |
-| `LEARNED`, in a Plot | a Fact the game reported | error |
+| `RECORDED`, in a Playbook | a Fact the game reported | a Fact from the Agent's own `RECORD` or `UPDATE` |
+| `RECORDED`, in a Plot | a Fact the game reported | error |
 | `TO g`, and a Goal's endings | error: no Goal comes from the game | the Agent's own `PURSUE` |
 | `FORGOTTEN` | error, like any `FROM` | error |
 
 - **No `FROM` still matches everything.** A Plan that must not run for what another Agent tells writes `FROM GAME`; a recipe nobody else may start writes `FROM ME`.
 - **An own `PURSUE` is from `ME`, wherever it is written.** A Pursuit started inside a recipe the Director asked for is the Agent's own. It doesn't take the Sender of the Plan that started it, so `TO take_seat, FROM DIRECTOR:` doesn't apply to `PURSUE take_seat` and that Pursuit fails at once (chapter 11). A recipe that serves both is written with `OR`, below. The Transpiler warns about a `PURSUE` no recipe admits (chapter 38).
-- A Role setup's `PURSUE` and `LEARN` are sent by the Director (chapter 16), so they are `FROM DIRECTOR`, not `FROM ME`.
+- A Role setup's `PURSUE` and `RECORD` are sent by the Director (chapter 16), so they are `FROM DIRECTOR`, not `FROM ME`.
 - `GAME` and `ME` take no Placeholder and no quantity (`FROM GAME ?x`, `FROM 3 OF …`), and neither goes after `BY`.
 - `ME` is also a Value, the Agent running the Plan (chapter 03).
 
@@ -236,13 +237,13 @@ TO patrol, FROM DIRECTOR OR ME:              # the Director starts it, and it re
     DO walk_to(gate)
     PURSUE patrol, WITHOUT WAITING
 
-WHEN on_duty LEARNED, FROM DIRECTOR OR GAME:
+WHEN on_duty RECORDED, FROM DIRECTOR OR GAME:
     ...
 ```
 
 - An alternative is `DIRECTOR`, `GAME`, `ME` or a bare Role. Each must be legal on the Trigger by itself.
 - **No Placeholder and no quantity** in an `OR` list: `?who` would be unfilled on the `ME` or `GAME` branch. A Plan that needs the Sender is written as its own Plan.
-- `OR` goes on a `TO` recipe, a Goal's endings, a Cue and `LEARNED`. `BY` takes no `OR`.
+- `OR` goes on a `TO` recipe, a Goal's endings, a Cue and `RECORDED`. `BY` takes no `OR`.
 - This `OR` is the Context operator (chapter 06) applied to who sent it: the Trigger matches when any alternative does. The alternatives are never a `,` list, since a `,` never means OR (chapter 01). Kept in the ticket *`AND`, `OR` and `EITHER`*.
 
 ## Who pursued it: `BY`
@@ -288,7 +289,7 @@ A Trigger has a core and clauses (chapter 01, *Clauses and the comma*). The **co
 The **clauses** follow, each after a `,`, in any order: `FROM …` (with its `OR` alternatives) or `BY …`, and the Labels (chapter 14, `14-labels.md`). Tools write `FROM` or `BY` first, then the Labels.
 
 ```regia
-WHEN hates(?h) LEARNED, FROM ?teller, SUITS sympathy AT -0.5:
+WHEN hates(?h) RECORDED, FROM ?teller, SUITS sympathy AT -0.5:
 WHEN bring(?dish) FAILED WITH sold_out(?dish), BY waiter ?s:
 ```
 
@@ -303,8 +304,8 @@ A Trigger has no Context clause: the Context is a `GIVEN` Block under the Trigge
 
 - `R05_01-declared-as-two-kinds` One name declared as two kinds (`FACT fed` and `GOAL fed`).
 - `R05_02-cue-tested-in-condition` A Cue tested in a Context or an `IF` (`IF food_served`).
-- `R05_03-fact-trigger-without-kind` A Fact Trigger without a kind word (`WHEN hates(?h):`, hint: `LEARNED` or `FORGOTTEN`).
-- `R05_04-wrong-trigger-kind` A kind word that doesn't suit the item (`WHEN food_served LEARNED`, `WHEN find_food LEARNED`).
+- `R05_03-fact-trigger-without-kind` A Fact Trigger without a kind word (`WHEN hates(?h):`, hint: `RECORDED` or `FORGOTTEN`).
+- `R05_04-wrong-trigger-kind` A kind word that doesn't suit the item (`WHEN food_served RECORDED`, `WHEN find_food RECORDED`).
 - `R05_05-from-on-forgotten` `FROM` on a `FORGOTTEN` Trigger.
 - `R05_06-by-on-wrong-trigger` `BY` on a Trigger that isn't a Goal's ending (a Cue, a Fact, a `TO` recipe, a Subplot's `ENDED`), except `, BY PARENT` on `EXITED` (chapter 20). `BY PARENT` on any other Trigger, and `BY` with anything but `PARENT` on `EXITED`, are this error too.
 - `R05_07-both-from-and-by` `FROM` and `BY` on the same Trigger.
@@ -314,6 +315,7 @@ A Trigger has no Context clause: the Context is a `GIVEN` Block under the Trigge
 - `R05_11-placeholder-without-sender` A Placeholder or a quantity after `GAME` or `ME`, or anywhere in a `FROM … OR …` list.
 - `R05_12-from-word-after-by` `GAME`, `ME` or `OR` after `BY`.
 - `R05_13-retired-event` The retired keyword `EVENT` (hint: renamed `CUE`).
+- `R05_14-retired-learned` The retired kind word `LEARNED` (hint: retired: write `RECORDED`).
 
 `ME` in a Plot, `FROM ME` included, is `R03_09-me-in-plot` (chapter 03). A `PURSUE` or an `ASK` that no recipe's `FROM` admits is `R38_05-pursue-without-me-recipe` or `R38_06-ask-only-me-recipes` (chapter 38).
 
@@ -336,4 +338,4 @@ Decided in the ticket *The Regia 1.5 cut* (`.scratch/regia-revision/issues/22-th
 - How a Body gives a Goal and drops one is decided in chapter 08 (`08-basic-actions.md`).
 - The Director gives Goals with `ASK`; Phase entry and exit are `WHEN ENTERED:` / `WHEN EXITED:` (chapter 20).
 - Goals that are kept or reached when a Fact holds: not yet specified.
-- `FROM` on `FORGOTTEN` (a Fact the game took away, against the Agent's own `FORGET`), and a Director's own `LEARN` told from the game's: not in 2.0.
+- `FROM` on `FORGOTTEN` (a Fact the game took away, against the Agent's own `FORGET`), and a Director's own `RECORD` told from the game's: not in 2.0.

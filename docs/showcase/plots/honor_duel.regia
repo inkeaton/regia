@@ -17,9 +17,6 @@ PLOT HonorDuel(offender):
 
     FACT wager(person, stake)
 
-    PRECEDENCE:
-        PARENT OVER SELF ON scandal          # gossip and guard duty come before hushing
-
     DURING challenge:
         WHEN ENTERED:
             ASK Challenger TO issue_challenge
@@ -32,7 +29,7 @@ PLOT HonorDuel(offender):
             TELL Spectator duel_on
 
         WHEN wagered(?stake), FROM Spectator ?who:
-            LEARN wager(?who, ?stake)
+            RECORD wager(?who, ?stake)
 
         AFTER 20 SECONDS:                    # betting closes
             GIVEN wager(?backer, ?stake), HIGHEST ?stake, RANDOMLY:
@@ -67,7 +64,7 @@ PLOT HonorDuel(offender):
             END PLOT WITH duel_abandoned
 
         WHEN Spectator ?who LEFT:
-            FOR EACH wager(?who, ?stake): FORGET wager(?who, ?stake)
+            FORGET ALL wager(?who, ?)
 
         WHEN EXITED, BY PARENT:              # the banquet called the duel off
             DO ring_bell

@@ -65,7 +65,7 @@ Spec: chapter 20, *What a Director is*. For names and local declarations, chapte
 ```regia
 KIND knight, PLAYS Guest, Guard:
     COUNT 1
-    bravery AT 0.8
+    bravery AT 0.6
     sympathy AT 0.3
     aggressiveness AT 0.1
 ```
@@ -110,14 +110,14 @@ PLOT RoyalBanquet:
         PURSUE take_seat
     #@desc: Everyone invited to the table. A knight is a Guest and a Guard at once.
     ROLE Guest:
-        LEARN purse(RANDOM(5, 20))           # rolled for each Guest
-        LEARN craves(roast)
-        LEARN craves(pie)
+        RECORD purse(RANDOM(5, 20))          # rolled for each Guest
+        RECORD craves(roast)
+        RECORD craves(pie)
         PURSUE take_seat
     ROLE Servant
     ROLE Guard:
         ASSIGN Keeping_watch
-        LEARN on_duty
+        RECORD on_duty
 ```
 
 `ROLE Servant` declares a Role. `ROLE Guard:` with a Block declares it and says what each of its Agents starts with: that Block is the Role's setup. A Guard starts with `Keeping_watch` and the Fact `on_duty`. A Guest starts with a purse, two cravings and a seat to find. `CAST:` is the setup of every Agent of the Staging, whatever it plays: everyone gets `Courtesy`, once.
@@ -127,13 +127,13 @@ A setup holds three kinds of Statement, in any number and any order:
 | Statement | Gives the Agent | As if the Director had written |
 |---|---|---|
 | `ASSIGN <Playbook>[, MAPPING …]` | a Giving of the Playbook, with no `TO` | `ASSIGN … TO Guard` |
-| `LEARN <fact>` | the Fact | `TELL Guard on_duty` |
+| `RECORD <fact>` | the Fact | `TELL Guard on_duty` |
 | `PURSUE <goal>` | the Goal, without waiting | `ASK Guest TO take_seat` |
 
-The setup speaks for the Director. A setup Fact arrives told by the Director, a setup Goal asked by it, so `TO take_seat, FROM DIRECTOR:` in `Courtesy` is the recipe that answers the Host's and every Guest's `PURSUE take_seat`. `LEARN` and `PURSUE` read here as they read in a Body, from the Agent's side: the Agent comes to know `on_duty`, the Agent takes on `take_seat`. Only the source differs.
+The setup speaks for the Director. A setup Fact arrives told by the Director, a setup Goal asked by it, so `TO take_seat, FROM DIRECTOR:` in `Courtesy` is the recipe that answers the Host's and every Guest's `PURSUE take_seat`. `RECORD` and `PURSUE` read here as they read in a Body, from the Agent's side: the Agent comes to know `on_duty`, the Agent takes on `take_seat`. Only the source differs.
 
 - Each Agent of the Role gets the setup once per Staging. A knight gets the `Guest` setup and the `Guard` setup, and the `CAST` setup only once.
-- The Statements are the same for every Agent, and their Expressions are worked out for each one. `LEARN purse(RANDOM(5, 20))` rolls once per Guest, so every Guest has its own purse. What differs between kinds of Agent, such as the hotheads' grudge against Sir Percival, is written in Instancing on the kind (*Instancing*).
+- The Statements are the same for every Agent, and their Expressions are worked out for each one. `RECORD purse(RANDOM(5, 20))` rolls once per Guest, so every Guest has its own purse. What differs between kinds of Agent, such as the hotheads' grudge against Sir Percival, is written in Instancing on the kind (*Instancing*).
 - Nothing is matched, so no Placeholder can be filled. The only Placeholders a setup may use are the Plot's parameters. `ME` is an error too.
 - No Context, no `IF`, no `RANDOMLY`, and no other Action or Director Statement.
 - The `ASSIGN` takes whole-Role Mappings only. A counted Mapping would be one pick shared by every Agent of the Role.
@@ -158,7 +158,7 @@ The same Block inside a `DURING <phase>` Block is the Role's setup for that Phas
 - The `ROLE` line here names a Role the Plot declares; it declares nothing. `ROLE Guest` with no Block inside a `DURING` is an error.
 - One setup per Role per Phase, and one `CAST:` setup per Phase.
 - There is no setup in `DURING PLOT`: a setup for the whole Plot is written on the Role's own `ROLE` line.
-- It runs again on every entry of the Phase, re-entering included. A Fact the Agent already knows fires no `LEARNED`; a Goal is a new Pursuit.
+- It runs again on every entry of the Phase, re-entering included. A Fact the Agent already knows fires no `RECORDED`; a Goal is a new Pursuit.
 
 ### What a setup leaves behind
 
@@ -175,7 +175,7 @@ A setup's Giving counts as a Giving to the Role, and `REMOVE` reaches it: `REMOV
 **Checks**
 
 - A Block on a Playbook's `ROLE` → `R16_01-block-on-playbook-role`
-- A Statement other than `ASSIGN`, `LEARN` or `PURSUE` in a setup → `R16_02-wrong-statement-in-setup`
+- A Statement other than `ASSIGN`, `RECORD` or `PURSUE` in a setup → `R16_02-wrong-statement-in-setup`
 - `TO`, a count, or a counted `MAPPING` on a setup's `ASSIGN` → `R16_03-misused-to-in-setup`
 - A Placeholder other than the Plot's parameters → `R16_04-placeholder-in-setup`; `ME` → `R03_09-me-in-plot`
 - A setup in `DURING PLOT`, a second setup for one Role or for `CAST` in one place, or `ROLE <name>` with no Block inside a `DURING` → `R16_06-misused-setup`
@@ -268,7 +268,7 @@ The `EXITED` Plan runs however the Phase is left. `feast` is left by the count o
 - `ENTERED` is an ordinary Plan of its Phase. It may `WAIT`, and is stopped if the Phase is left meanwhile.
 - `ENTER` naming the current Phase leaves it and enters it again: Plans stopped, `EXITED`, Givings taken, setups run again, `ENTERED`. That is how a round restarts. A Plan that must not re-enter tests `IN` first.
 - A Playbook that both Phases give is taken and given again: its Plans stop, `REMOVED` then `ASSIGNED` fire. A Playbook meant to last across Phases is given by the Plot's own setup or by a plain `ASSIGN`.
-- Where a transition comes from has no Trigger. What belongs to "leaving `feast` for `farewell`" goes in the Plan that writes `ENTER farewell`, before it. An `ENTERED` Plan that must know where the Plot came from reads a Fact that Plan learned.
+- Where a transition comes from has no Trigger. What belongs to "leaving `feast` for `farewell`" goes in the Plan that writes `ENTER farewell`, before it. An `ENTERED` Plan that must know where the Plot came from reads a Fact that Plan recorded.
 
 ### A timeout: `AFTER`
 
@@ -279,7 +279,7 @@ DURING betting:
         TELL Spectator duel_on
 
     WHEN wagered(?stake), FROM Spectator ?who:
-        LEARN wager(?who, ?stake)
+        RECORD wager(?who, ?stake)
 
     AFTER 20 SECONDS:                    # betting closes
         GIVEN wager(?backer, ?stake), HIGHEST ?stake, RANDOMLY:
@@ -345,7 +345,7 @@ A Guest who leaves may be the one the Director was waiting for. If the rest are 
 
 - When a Phase's Block and `DURING PLOT` both have a Plan for a Trigger, one runs, and by default the Phase's. The Plot can turn that around in its `PRECEDENCE` Block (*Precedence and Labels*). A `DURING PLOT` Plan that a Phase always catches can never run.
 - `DURING PLOT` takes `ENTERED` and `EXITED` too. `ENTERED` runs when the Staging starts, after the setups and before the initial Phase's `ENTERED`. `EXITED` runs when the Staging ends, after the current Phase's `EXITED`.
-- A Director has no setup of its own. Facts it must start with are learned in `DURING PLOT`'s `WHEN ENTERED:`.
+- A Director has no setup of its own. Facts it must start with are recorded in `DURING PLOT`'s `WHEN ENTERED:`.
 
 ### Where the Plot is: `IN`
 
@@ -390,7 +390,7 @@ WHEN poison_drunk:                   # a game Cue, straight to the Director
     END PLOT WITH poison_taken
 ```
 
-A Director perceives the game the way an Agent does. Game Cues set off its `WHEN e:` Plans, and game Facts become its own Facts, so `WHEN f LEARNED:` fires and a `GIVEN` can test them. Which game Cues and Facts reach which Director is the Target's business.
+A Director perceives the game the way an Agent does. Game Cues set off its `WHEN e:` Plans, and game Facts become its own Facts, so `WHEN f RECORDED:` fires and a `GIVEN` can test them. Which game Cues and Facts reach which Director is the Target's business.
 
 The rest of what it hears is Signals from the Agents holding Playbooks it gave (*Messages*), the endings of its Subplots (*Subplots and Stagings*), Agents leaving its Roles (*When an Agent leaves*), its own Phases, and time.
 
@@ -399,7 +399,7 @@ The rest of what it hears is Signals from the Agents holding Playbooks it gave (
 FACT wager(person, stake)
 ```
 
-A Director keeps Facts of its own, with `LEARN`, `FORGET` and `UPDATE`. A Plot declares them as Local Vocabulary, and they are visible in all its `DURING` Blocks. `wager` is the duel Director's note of who bet what, learned in `betting` from each `wagered` Signal.
+A Director keeps Facts of its own, with `RECORD`, `FORGET` and `UPDATE`. A Plot declares them as Local Vocabulary, and they are visible in all its `DURING` Blocks. `wager` is the duel Director's note of who bet what, recorded in `betting` from each `wagered` Signal.
 
 - A `GIVEN` in a Plot tests the Director's Facts and nothing else. A Director never reads an Agent's Facts. A Spectator's stake reaches it only because the Spectator Signals it.
 - Facts belong to one Staging. Two duels at once keep two sets of wagers, and a parent can't read a Subplot's Facts, nor the other way round. They meet only in the `MAPPING` clauses of `START SUBPLOT` and in the Outcome.
@@ -418,7 +418,7 @@ DURING arrival:
         DO open_doors
 
     WHEN took_seat, FROM Guest ?g:
-        LEARN seated(?g)
+        RECORD seated(?g)
         IF COUNT(seated(?)) >= COUNT(? PLAYS Guest):
             ENTER reception
 
@@ -460,7 +460,7 @@ A Director's Body has the Actions an Agent's has, less those about Goals, and th
 | Statement | In a Director | Where |
 |---|---|---|
 | `DO <action>` | the Director's own Custom Action, as an Agent writes it | *Actions and time* |
-| `LEARN`, `FORGET`, `UPDATE` | on the Director's own Facts | *Actions and time* |
+| `RECORD`, `FORGET`, `UPDATE` | on the Director's own Facts | *Actions and time* |
 | `TELL`, `ASK … TO` | Messages whose Sender is `DIRECTOR` | *Messages* |
 | `PRINT`, `FAIL`, `WAIT` | as in an Agent; no `WAIT` in an `EXITED` Plan | *Actions and time* |
 | `ASSIGN`, `REMOVE` | make and take away Givings | *Playbooks and Roles* |

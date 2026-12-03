@@ -21,16 +21,16 @@ ASL code reaches it through the internal action **`regia.trace(Kind, Level, Code
 | `run` | the writer itself: `RUN STARTED` at start-up; `RUN ENDED` when the Root ends the story (`regia.end_story`, chapter 37), or from a JVM shutdown hook, `how: stopped`, if the run stops first (Ctrl-C, or the MAS is closed). In test mode, `RunCase` (below) |
 | `action` | `regia.act` when it sends, and the reply intake of `regia.RegiaAgent` and `regia.DirectorAgent` when the outcome comes back; the game link for a detached Director's call-offs and late outcomes, and for Actions failed when it is lost (chapter 37) |
 | `time` | `regia.wait` when a `WAIT … UNTIL` ends, met or timed out (chapter 39); the game link for `CLOCK PAUSED` and `CLOCK RESUMED` (chapter 37) |
-| `message` | `regia.send` (chapter 33), which every generated and Infrastructure send goes through: a `TELL`, an `ASK`, a `SIGNAL` (one entry for the Statement, listing every Director it went to, and in `ended` those whose Staging had ended, which `regia.send` finds when the delivery fails: `info`, not `T33_03-send-to-missing-agent`), and a setup's `LEARN` and `PURSUE` sent by the Director (chapter 30) |
+| `message` | `regia.send` (chapter 33), which every generated and Infrastructure send goes through: a `TELL`, an `ASK`, a `SIGNAL` (one entry for the Statement, listing every Director it went to, and in `ended` those whose Staging had ended, which `regia.send` finds when the delivery fails: `info`, not `T33_03-send-to-missing-agent`), and a setup's `RECORD` and `PURSUE` sent by the Director (chapter 30) |
 | `plan` | `RegiaAgent.selectOption` and `DirectorAgent.selectOption`, when they choose the option (*The `plan` entry*, below); a stopped one by the walker and `regia.stop_playbook` (chapters 29 and 40), a failed one by `regia.pass_failure` (chapter 40) |
 | `goal` | `regia.trace` for a `PURSUE` and `RegiaAgent.socAcc` (`PURSUED`), `regia_reach`, `regia.goal_failed` in the generated `-!g` (`FAILED`, at `error`), and the drop walker (chapter 40) |
-| `fact` | `regia.trace` after each `LEARN`/`FORGET`/`UPDATE`, in the Infrastructure plan that takes in a told Fact, in the Java intake of a game Fact, Agents' and Directors' alike, and, for a Director's starting game Facts, in `regia_begin` (chapter 30) |
-| `phase`, `staging`, `cast` | the Infrastructure plans of chapters 30–33 that do these things. `regia_begin` writes `STAGING … STARTED`, then the initial `phase` entry, then the starting game Facts, before the setups (chapter 30) |
+| `fact` | `regia.trace` after each `RECORD`/`FORGET`/`UPDATE`, once per removed Fact after a `FORGET ALL` (chapter 39), in the Infrastructure plan that takes in a told Fact, in the Java intake of a game Fact, Agents' and Directors' alike, and, for a Director's starting game Facts, in `regia_begin` (chapter 30) |
+| `phase`, `staging`, `cast` | the Infrastructure plans of chapters 30–33 that do these things. `regia_begin` writes `STAGING … STARTED`, then the initial `phase` entry, then the starting game Facts, before the setups (chapter 30). A Subplot's `STARTED` entry takes `parent` from `regia_parent` and `start` from the start number in the last step of `regia_rank_prefix` (chapter 31): the child writes it, so two Stagings one parent started back to back can reach the Trace out of their start order, and `start` is what orders them |
 | `giving` | the receiving Agent: `regia_give` and `regia_restore` write `GIVE`, each take step and `regia_set_aside` write `TAKE`, one entry per Giving (chapter 29) |
 | `failure` | the cause entry only: the Statement that knows its cause, else the catcher (the generated `-!g`, the `-!regia_<kind>` catchers of ending Plans, and `RegiaAgent`'s hook for a `WHEN` Plan failing on its own), chapter 40 |
 | `warning` | wherever chapters 09–33 say "a trace warning" |
 | `unheard` | the `regia_unheard` catch-all plans of a Director (chapter 30) and of an Agent for a told Cue (chapter 39), the dispatchers' failure plans and the Quota check (chapter 33) |
-| `mood` | `regia.shift` for the Statement, and `RegiaAgent.selectOption` when it applies a `SHIFTS` Label (chapters 14 and 32) |
+| `mood` | `regia.shift`, for the `SHIFT` Statement (chapter 14) |
 | `count` | the Quota check (chapter 33) |
 
 - Generated helper plans write no entries of their own, and their failure is the designer's Plan's failure (chapter 11). A Failure's cause entry is written exactly once (chapter 40, *The cause entry*). Jason emits no control-flow plans: `IF`, `RANDOMLY` and `FOR EACH` stay inside the Plan's body (chapter 39).
@@ -38,10 +38,11 @@ ASL code reaches it through the internal action **`regia.trace(Kind, Level, Code
 
 ### The `plan` entry
 
-A designer's Plan writes its `plan` entry **when it is chosen**, not from its Body. Only the agent class sees the rivals, so `by`, `over` and `fits` are known there and nowhere else, and a `SHIFTS` Label's `mood` entries, written in the same call, come after the entry they belong to.
+A designer's Plan writes its `plan` entry **when it is chosen**, not from its Body. Only the agent class sees the rivals, so `by`, `over` and `fits` are known there and nowhere else.
 
-- `RegiaAgent.selectOption` writes it at step 6 of chapter 32, and `DirectorAgent.selectOption` after its `[Level, Pos]` comparison. Each does so for any chosen option whose plan label is in the source map's `plans`, contested or not, since Jason calls `selectOption` for every event once it is overridden.
+- `RegiaAgent.selectOption` writes it at step 7 of chapter 32, and `DirectorAgent.selectOption` after its `[Level, Pos]` comparison. Each does so for any chosen option whose plan label is in the source map's `plans`, contested or not, since Jason calls `selectOption` for every event once it is overridden.
 - `block` and `at` come from `plans`. `values` comes from the option's unifier, after the trigger and the Context are unified, read through that plan's `vars`.
+- `in` is the Director of the option's most recent leaf still in the running at step 4 of chapter 32 (for a rival removed at step 3, its most recent leaf), from that `regia_holds`' Director argument. The writer names it as it names every Director (*Staging numbers*, below).
 - Generated plan Bodies hold no `regia.trace(plan, …)` call (chapters 39 and 40).
 
 ### Staging numbers

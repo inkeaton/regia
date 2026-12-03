@@ -68,23 +68,23 @@ A Director has two more: `CAST`, every Agent of its Staging reached once, and a 
 
 A told Fact becomes the receiver's **own Fact**. Nothing remembers who told it.
 
-- `WHEN f LEARNED, FROM ?who` fires only if the Agent **didn't already know** `f`; `?who` is the teller. Being told a Fact you already know does nothing.
-- A Fact learned from the game, or from the Agent's own `LEARN`, has no Sender, so no Sender form matches it. `LEARNED, FROM GAME` and `LEARNED, FROM ME` do (chapter 05). Without `FROM`, `LEARNED` matches it as usual.
+- `WHEN f RECORDED, FROM ?who` fires only if the Agent **didn't already know** `f`; `?who` is the teller. Being told a Fact you already know does nothing.
+- A Fact recorded from the game, or from the Agent's own `RECORD`, has no Sender, so no Sender form matches it. `RECORDED, FROM GAME` and `RECORDED, FROM ME` do (chapter 05). Without `FROM`, `RECORDED` matches it as usual.
 - `FORGET f` removes the Fact completely, however many Agents told it.
 - `FORGOTTEN` never has a Sender; `FROM` on it is an error.
 
 ```regia
-WHEN hates(?h) LEARNED, FROM ?teller:
+WHEN hates(?h) RECORDED, FROM ?teller:
     DO glance_at(?teller)
 ```
 
-**Scenario.** Bob tells Alice `hates(host)`; `LEARNED, FROM ?who` fires with `?who` = bob. Carl tells her the same; nothing fires, she already knows it. Alice runs `FORGET hates(host)`; she no longer knows it.
+**Scenario.** Bob tells Alice `hates(host)`; `RECORDED, FROM ?who` fires with `?who` = bob. Carl tells her the same; nothing fires, she already knows it. Alice runs `FORGET hates(host)`; she no longer knows it.
 
 A designer who needs to know *who* said what, for trust or gossip ("believe it once three people say it"), models it in the open: tell a Cue and record the teller in a Fact. Counting tellers is a Quota Trigger, `WHEN rumor(?about), FROM 3 OF neighbour:` (chapter 18).
 
 ```regia
 WHEN rumor(?about), FROM ?who:
-    LEARN heard_from(?who, ?about)
+    RECORD heard_from(?who, ?about)
 ```
 
 The reserved Trigger kind `TOLD` (below) is where built-in provenance may go later.
@@ -144,7 +144,7 @@ WHEN bring(?dish) REACHED, BY waiter ?s:      # BY: who pursued what I asked
     DO thank(?s)
 
 WHEN bring(?dish) FAILED WITH sold_out(?dish), BY waiter:
-    LEARN off_the_menu(?dish)
+    RECORD off_the_menu(?dish)
 
 WHEN bring(?dish) FAILED, BY waiter:          # any other Failure
     DO sulk
@@ -167,7 +167,7 @@ Agent cooperation (accepting and refusing requests, hearing back, negotiating) i
 - **Replies are Trigger kinds on the Goal, with `BY` for the replier.** The four endings are heard in 2.0 (above). `AGREED` and `REFUSED` would be two more, in the same shape: `WHEN find_sword REFUSED, BY ?who`. These two kind words are **reserved** now and do nothing in 2.0.
 - **Message Statements may later take trailing clauses**, `,`-separated like Labels on a Trigger: `ASK ?g TO find_sword, AND WAIT`, `…, WITHIN 30 SECONDS` (timeouts are not in 2.0, chapter 12). 2.0 defines none, and any clause is an error. Waiting on an `ASK` is put off because it ties two Agents together: the asker would fail when the other fails, a drop would spread from one Agent to another, a Role recipient would mean waiting on many, and the asked Agent may leave.
 - **No conversation ids.** A request is identified by its Goal *with its arguments* plus `FROM`, which tells `find_sword` asked of Bob from the same Goal asked of Carl. If cooperation later needs more ("this auction, not that one"), a Goal argument carries it.
-- **`TOLD` is reserved** as a Trigger kind for Facts, for provenance: a later `WHEN f TOLD, FROM ?who` could fire on *every* tell, even of a known Fact, alongside a Context test of who told it. It would add meaning, never change `LEARNED`.
+- **`TOLD` is reserved** as a Trigger kind for Facts, for provenance: a later `WHEN f TOLD, FROM ?who` could fire on *every* tell, even of a known Fact, alongside a Context test of who told it. It would add meaning, never change `RECORDED`.
 
 ## Reserved words
 
@@ -210,7 +210,7 @@ The Jason forms are in chapter 39 (*Messages*) and, for a Director, chapter 30 (
 
 ## Regia 1.5
 
-In 1.5 (ADR 0025), except *Hearing how an asked Goal ended*: the asker hears no ending and no Reason. A Plot or an Agent that must know writes it in the recipe, with a `TELL` or a `SIGNAL` back. `LEARNED, FROM GAME` and `LEARNED, FROM ME` are later (`R01_09-later-regia-construct`, chapter 01), and so is counting tellers with a Quota Trigger.
+In 1.5 (ADR 0025), except *Hearing how an asked Goal ended*: the asker hears no ending and no Reason. A Plot or an Agent that must know writes it in the recipe, with a `TELL` or a `SIGNAL` back. `RECORDED, FROM GAME` and `RECORDED, FROM ME` are later (`R01_09-later-regia-construct`, chapter 01), and so is counting tellers with a Quota Trigger.
 
 For the ASL mapping, an Agent sends no ending reports in 1.5, and the asker needs no catch-all for them.
 

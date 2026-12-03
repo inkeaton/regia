@@ -1,0 +1,11 @@
+> start
+> cue link start_drill(1)
+> cue link start_drill(2)
+> cue link give_left(2)
+guard_1: GIVE Left TO guard_1 AS Trainee IN director:Drill#2
+> cue link give_right(1)
+guard_1: GIVE Right TO guard_1 AS Trainee IN director:Drill#1
+# Right is the Agent's most recent Giving, but Drill#2 is the most recent Staging
+> cue guard_1 poke
+guard_1: PLAN Left: WHEN poke IN director:Drill#2 OVER Right: WHEN poke IN director:Drill#1 BY RECENCY
+guard_1: DO act_left

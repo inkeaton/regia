@@ -1,0 +1,10 @@
+#! case: candidates the Selection function finds equally fit go to the most recent, and the choice is still SUITS
+#! rule: chapter 13, Candidates the relations leave unordered
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1
+    bravery AT 0.2

@@ -24,7 +24,7 @@ WHEN bored:
         OPTION: DO yawn
         OPTION:
             PRINT("So tired…")
-            LEARN sleepy
+            RECORD sleepy
 ```
 
 - A **Random choice** is a Body Statement: a `RANDOMLY:` Block whose children are `OPTION:` Blocks. When the Body reaches it, **exactly one Option runs**, picked at random, and then the Body carries on after the `RANDOMLY` Block.

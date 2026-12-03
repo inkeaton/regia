@@ -6,14 +6,14 @@ What a Plot's Director can know and do: what it perceives, how it directs its Ag
 
 The **Director** runs a Plot (glossary). There is one Director per Staging. It is a **reactive state machine**: its Plans live in `DURING <phase>` and `DURING PLOT` Blocks, react to Triggers, and move the Plot between Phases.
 
-- It **has Facts** of its own: Facts the game reports to it, and Facts it changes itself with `LEARN`, `FORGET` and `UPDATE`, including its Plot's Local Vocabulary (chapter 10).
+- It **has Facts** of its own: Facts the game reports to it, and Facts it changes itself with `RECORD`, `FORGET` and `UPDATE`, including its Plot's Local Vocabulary (chapter 10).
 - It has **no Goals**: no `TO g:` Plans, no `PURSUE`, no `DROP`.
 - It has **no Propensities**: no Traits, no Moods. Any Label on a Director's Plan, and `SHIFT` in its Body, is an error (chapter 14).
 - It **never reads its Agents' Facts**. What an Agent knows reaches the Director only as a Signal (chapters 07, 18). Of an Agent's Goals it hears one thing: how a Goal it asked itself ended (below).
 
 ## What a Director perceives
 
-A Director perceives the game the way an Agent does: game Cues trigger its `WHEN e:` Plans, and game Facts become its own Facts, so `WHEN f LEARNED:` fires and a `GIVEN` can test them.
+A Director perceives the game the way an Agent does: game Cues trigger its `WHEN e:` Plans, and game Facts become its own Facts, so `WHEN f RECORDED:` fires and a `GIVEN` can test them.
 
 ```regia
 DURING PLOT:
@@ -26,7 +26,7 @@ DURING PLOT:
 - **A Plot's `GIVEN` reads only its Director's own Facts.**
 - **Facts belong to one Staging.** Two Stagings of `HonorDuel` share none, and a parent can't read a Subplot's Facts or the other way round. A parent and its Subplot talk only through `START SUBPLOT` Mappings and Outcomes (chapter 17).
 - Which game Facts and Cues reach which Director is the Target's business. For Jason, see chapter 30: every Director hears the game for itself through one shared game link, and asks the game for the Facts it starts with.
-- A Director that needs starting Facts learns them in `DURING PLOT: WHEN ENTERED:` (below). There is no setup for the Director itself.
+- A Director that needs starting Facts records them in `DURING PLOT: WHEN ENTERED:` (below). There is no setup for the Director itself.
 
 ### What a Director knows about its own Staging
 
@@ -49,7 +49,7 @@ DURING PLOT:
 - In a Phase's own Plans, `IN` of that Phase always holds: a Plan of a Phase is stopped when the Phase is left. It is meant for `DURING PLOT` Plans, which run in every Phase.
 - `IN` naming a Phase the Plot doesn't declare is `R20_08-undeclared-phase`. `IN` in a Playbook, or in a Plot that declares no Phases, is an error (`R20_14-misplaced-in-clause`).
 - `ENTER` naming the current Phase still re-enters it (below). Whether that is wanted is the writer's to say, with `IN`.
-- **Where a transition goes, and where it came from, has no condition and no Trigger.** What belongs to "leaving `feast` for `farewell`" is written in the Plan that runs `ENTER farewell`, before it. That Plan is the transition, and the Phase map draws it as the edge (chapter 25). An `ENTERED` Plan that must know where the Plot came from reads a Fact that Plan learned.
+- **Where a transition goes, and where it came from, has no condition and no Trigger.** What belongs to "leaving `feast` for `farewell`" is written in the Plan that runs `ENTER farewell`, before it. That Plan is the transition, and the Phase map draws it as the edge (chapter 25). An `ENTERED` Plan that must know where the Plot came from reads a Fact that Plan recorded.
 
 ## How a Director directs Agents
 
@@ -62,7 +62,7 @@ DURING feast:
         ASK Host TO calm_guests            # a Goal; the Host's own Plan decides how
 ```
 
-- The **Sender is `DIRECTOR`**, so `TO calm_guests, FROM DIRECTOR:` and `WHEN scandal LEARNED, FROM DIRECTOR:` match, exactly as for a Role setup's `PURSUE` and `LEARN` (chapter 16). What a Director's Messages mean is what a setup's Statements mean.
+- The **Sender is `DIRECTOR`**, so `TO calm_guests, FROM DIRECTOR:` and `WHEN scandal RECORDED, FROM DIRECTOR:` match, exactly as for a Role setup's `PURSUE` and `RECORD` (chapter 16). What a Director's Messages mean is what a setup's Statements mean.
 - **Recipients** are a Plot Role, `CAST`, a filled Placeholder holding an Agent, or `EVERYONE`. A Role or `CAST` may carry a count and an `EXCEPT` (chapter 15): `ASK 1 OF Servant TO pour_wine`, `TELL Guest EXCEPT ?who scandal(?who)`.
   - A **Role** recipient reaches the Agents playing that Role **in this Staging when the Message is sent**. It is a one-off: an Agent who joins later doesn't get it. Starting state for every Agent of a Role belongs in its Role setup (chapters 16, 19).
   - **`CAST`** reaches every Agent of this Staging **once**, however many Roles it plays. It is the Role everybody in the Staging plays (chapter 15, ADR 0024), and a one-off like any Role recipient.
@@ -126,7 +126,7 @@ A Director writes Custom Actions exactly as an Agent does: `DO play_music`. The 
 | Action | In a Director |
 |--------|---------------|
 | `DO <custom action>` | allowed |
-| `LEARN`, `FORGET`, `UPDATE` | allowed, on the Director's own Facts |
+| `RECORD`, `FORGET`, `FORGET ALL`, `UPDATE` | allowed, on the Director's own Facts |
 | `TELL`, `ASK` | allowed, Sender `DIRECTOR` |
 | `PRINT`, `FAIL` | allowed |
 | `WAIT <Duration>` | allowed, except in an `EXITED` Plan (below) |
@@ -140,7 +140,7 @@ Director Statements (`ASSIGN`, `REMOVE`, `ENTER`, `START SUBPLOT`, `DROP SUBPLOT
 | Trigger | In a Director |
 |---------|---------------|
 | `WHEN e:` | game Cues and Signals; `FROM Role [?who]` and Quotas for Signals, `FROM GAME` for game Cues only (chapters 05, 18) |
-| `WHEN f LEARNED:` / `WHEN f FORGOTTEN:` | the Director's own Facts; `LEARNED, FROM GAME` for a Fact the game reported |
+| `WHEN f RECORDED:` / `WHEN f FORGOTTEN:` | the Director's own Facts; `RECORDED, FROM GAME` for a Fact the game reported |
 | `WHEN ENTERED:` / `WHEN EXITED[, BY PARENT]:` | Phase entry and exit (below) |
 | `AFTER <Duration>:` | a Phase timeout, counted from entering the Phase, or in `DURING PLOT` from the start of the Staging (chapter 12) |
 | `WHEN Role [?who] JOINED:` / `WHEN Role [?who] LEFT:` / `WHEN Role EMPTIED:` | cast changes (chapter 19) |
@@ -222,7 +222,7 @@ When the Plot leaves a Phase, every Plan of that Phase's Block still running (fo
 
 ### What `ENTER` does
 
-`ENTER p` makes `p` the current Phase. It names the Phase it enters and fires that Phase's `WHEN ENTERED`, as `LEARN` fires `LEARNED`. Moving from one Phase to another is still called a **transition**, and the Phase map draws each as an edge (chapter 25). `ENTER` replaced `TRANSITION TO`, which is an error (`R20_16-retired-transition-to`): `TO` introduces a Goal (chapter 01).
+`ENTER p` makes `p` the current Phase. It names the Phase it enters and fires that Phase's `WHEN ENTERED`, as `RECORD` fires `RECORDED`. Moving from one Phase to another is still called a **transition**, and the Phase map draws each as an edge (chapter 25). `ENTER` replaced `TRANSITION TO`, which is an error (`R20_16-retired-transition-to`): `TO` introduces a Goal (chapter 01).
 
 `ENTER feast`:
 

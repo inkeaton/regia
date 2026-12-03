@@ -1,0 +1,30 @@
+GAME CUE poke
+GAME CUE give_all
+ACTION act_alpha, act_mid, act_charlie
+FACT drilled
+
+PLAYBOOK Alpha:
+    WHEN poke:
+        DO act_alpha
+
+PLAYBOOK Mid:
+    WHEN poke:
+        GIVEN drilled:                  # never holds, and no ELSE: Mid is no candidate
+            DO act_mid
+
+PLAYBOOK Charlie:
+    WHEN poke:
+        DO act_charlie
+
+PLOT Watch:
+    ROLE Guard
+
+    PRECEDENCE:
+        Alpha OVER Mid
+        Mid OVER Charlie
+
+    DURING PLOT:
+        WHEN give_all:
+            ASSIGN Alpha TO Guard
+            ASSIGN Mid TO Guard
+            ASSIGN Charlie TO Guard

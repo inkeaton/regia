@@ -50,7 +50,7 @@ The layers that write lines on Phase nodes (Entry and exit, Givings, Messages, K
 | Entry and exit | On each Phase node, the Custom Actions and `WAIT` of its `WHEN ENTERED` and `WHEN EXITED` Plans. Lines from a `WHEN EXITED, BY PARENT` Plan are marked as coming from the parent (`↑`). |
 | Givings | On each Phase node, `ASSIGN` (`+`) and `REMOVE` (`−`) lines from its Plans. |
 | Messages | On each Phase node, `TELL`, `ASK` and `SIGNAL` lines from its Plans. On an edge, the Message lines of its Plan, when another edge has the same endpoints and Trigger: two Plans that differ by an `ASK` are two edges, each showing its `ASK`. |
-| Knowledge | On each Phase node, the Director's `LEARN`, `FORGET` and `UPDATE` lines from its Plans. |
+| Knowledge | On each Phase node, the Director's `RECORD`, `FORGET` and `UPDATE` lines from its Plans. |
 | Subplots | A dashed node per Subplot the Plot starts, with a dashed "starts" edge from the Phase that starts it, and an "ends" mark on the Phase whose Plan runs `DROP SUBPLOT` for it. |
 | Roles | A box listing the Plot's Roles and their Role setups. |
 | Plain comments | The plain comments that belong to a Plan's Extent (chapter 22), on its Phase node. |
@@ -62,7 +62,7 @@ Plans that neither transition nor end the Plot appear only through the layers ab
 ## The Nested Plans view
 
 - A dashed `DURING PLOT` frame holds the `DURING PLOT` Plans and a box per Phase. The initial Phase is marked `INITIAL`. A Plot with no Phases (chapter 20) draws only the frame.
-- Each Plan is a card: its Trigger, then a short summary of **every Statement** of its Body (Custom Actions, `WAIT`, Givings, Messages, `LEARN`/`FORGET`/`UPDATE`, `SHIFT`, `START SUBPLOT`, `DROP SUBPLOT`, and `IF`/`PICK` shown as their branches). No card is empty. `ENTER` and `END PLOT` are the card's outgoing edges, not lines on it.
+- Each Plan is a card: its Trigger, then a short summary of **every Statement** of its Body (Custom Actions, `WAIT`, Givings, Messages, `RECORD`/`FORGET`/`UPDATE`, `SHIFT`, `START SUBPLOT`, `DROP SUBPLOT`, and `IF`/`PICK` shown as their branches). No card is empty. `ENTER` and `END PLOT` are the card's outgoing edges, not lines on it.
 - Edges go from a Plan card to the target Phase's box or an `END PLOT` node. Timeouts are dotted, as in the Phase map.
 - A Subplot is a collapsed node with a "starts" edge from the Plan that starts it. **Expanding it** draws the Subplot's own Phase map inside it, from that Plot's graph view (another `graph(plot)` call, whatever file the Plot is in). Expanding is read-only; editing a Subplot means opening its own tab.
 - Layers: **Plans without a way out** (cards for Plans that neither transition nor end, on by default), **Roles** (the Plot's Roles and their Role setups, as in the Phase map, and a Phase's Role setups in its box) and **Plain comments**. Import marks are always drawn.
@@ -138,8 +138,9 @@ The designer confirms or cancels. Nothing outside the Phase's own lines is rewri
 
 1. every reference it rewrites, by file;
 2. **doc comments** in the Program that hold the exact old name as a whole word, rewritten too, each one can be unticked;
-3. **the file**, when the construct is a Playbook or Plot and the file is named after it (`HonorDuel` in `honor_duel.regia`): renamed through `moveFile` (chapter 24), which can be unticked;
-4. **competitions that flip**: every pair of Plans decided only by name order (chapter 13) whose winner the new name changes, as "`WHEN insult_heard` in `Duelling` will now beat the one in `Courtesy`".
+3. **the file**, when the construct is a Playbook or Plot and the file is named after it (`HonorDuel` in `honor_duel.regia`): renamed through `moveFile` (chapter 24), which can be unticked.
+
+A rename never changes which Plan wins: no order depends on names (chapter 13).
 
 Plain comments are never rewritten. The designer confirms or cancels. The whole rename is one undo step (chapter 24).
 
@@ -188,7 +189,7 @@ All other edits go through the Inspector's buttons. Gestures work only in the Ph
 - The Plot: name, key, span, doc comments, `PRECEDENCE` relations.
 - Its Roles: name, key, span, doc comments, Role setup Statements.
 - Its Phases: name, key, `INITIAL`, doc comments, the spans of the `PHASE` line and of the `DURING` Block.
-- Its Plans, in `DURING PLOT` and in each Phase: key, span, Trigger (text and kind), the plain comments of its Extent, and its Body summarised as effects: `ENTER` targets, `END PLOT` Outcome, a `WAIT` before a transition, Givings, Messages, `LEARN`/`FORGET`/`UPDATE`, `SHIFT`, Custom Actions, `START SUBPLOT` with its Mappings, `DROP SUBPLOT`.
+- Its Plans, in `DURING PLOT` and in each Phase: key, span, Trigger (text and kind), the plain comments of its Extent, and its Body summarised as effects: `ENTER` targets, `END PLOT` Outcome, a `WAIT` before a transition, Givings, Messages, `RECORD`/`FORGET`/`UPDATE`, `SHIFT`, Custom Actions, `START SUBPLOT` with its Mappings, `DROP SUBPLOT`.
 - Its Interface (chapter 38), and for the Docs page of a file with no Plot, the same for its Playbooks and Vocabulary (`docs(path)`, chapter 23).
 - **Name origins**: for every name the view mentions, its kind, the file that declares it, and the import chain that reaches it from the shown file.
 

@@ -1,0 +1,10 @@
+> start
+> cue link give_beta
+> cue link give_alpha
+> join guard guard_2
+guard_2: GIVE Beta TO guard_2 AS Guard IN director:Watch
+guard_2: GIVE Alpha TO guard_2 AS Guard IN director:Watch
+> cue guard_1 poke
+guard_1: PLAN Alpha: WHEN poke IN director:Watch OVER Beta: WHEN poke IN director:Watch BY RECENCY
+> cue guard_2 poke
+guard_2: PLAN Alpha: WHEN poke IN director:Watch OVER Beta: WHEN poke IN director:Watch BY RECENCY

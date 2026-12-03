@@ -1,0 +1,18 @@
+#! case: a Propensity value may be written as a percentage, in SUITS and in SHIFT
+#! rule: chapter 04, Percentages
+#! rule: chapter 14, The SHIFT Statement
+#! ok
+
+TRAIT bravery
+MOOD sympathy
+GAME CUE insult_heard(amount)
+ACTION complain, challenge
+
+PLAYBOOK Noble:
+    WHEN insult_heard(?n), SUITS bravery AT -30%, sympathy AT 12.5%:
+        SHIFT sympathy BY -10%
+        DO complain
+    WHEN insult_heard(?n), SUITS bravery AT 0.8:
+        SHIFT sympathy BY ?n%
+        SHIFT sympathy BY (?n * 2)%
+        DO challenge

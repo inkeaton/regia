@@ -151,9 +151,9 @@ Some of the Infrastructure has to be Java. Jason chooses among the plans for an 
 | `regia.DirectorAgent` | every Director | Jason's `Agent`: a Director has no body and no Propensities |
 | `regia.GameLink` | the one connection the Directors share | a JaCaMo platform (*The game link*, below) |
 
-- `RegiaAgent.selectOption` keeps the options of the best rank, hands the Selection function, VEsNA-Pro's, the ones left when they are Suits alternatives or a `TIES` pool, and breaks what remains by Playbook name. It applies the chosen plan's `SHIFTS`, once, when the plan is chosen. The ranks are in *Jason: Givings and Precedence*.
+- `RegiaAgent.selectOption` keeps the options that nothing ranks above, puts the most recent first, and hands them to the Selection function, VEsNA-Pro's, when any carries `temper`; otherwise it takes the most recent. It changes no Mood: only `SHIFT` does, through `regia.shift`. The ranks are in *Jason: Givings and Precedence*.
 - `RegiaAgent.selectIntention` takes Jason's default round-robin over VEsNA-Pro's, so Moods choose among a Trigger's alternatives and never which running Plan steps next.
-- The ranking code is shared by the two agent classes.
+- Each agent class has its own ranking code: an Agent compares the leaves of its Givings, a Director the `[Level, Pos]` of its own plans.
 - `regia-jason` also holds the internal actions (`regia.act`, `regia.wait`, `regia.trace`, …), the Trace writer and the test mode.
 - Regia runs on JaCaMo 1.3.1, so Jason 3.3.2, on JDK 21 or later. VEsNA-Pro pins JaCaMo 1.2 and runs unchanged on 1.3.1.
 
@@ -268,7 +268,7 @@ AGENT king, PLAYS Host
 
 KIND noble, PLAYS Guest:
     COUNT 6
-    bravery AT RANDOM(0.2, 0.8)
+    bravery AT RANDOM(-0.6, 0.6)
     sympathy AT RANDOM(0, 0.8)
     aggressiveness AT RANDOM(-0.4, 0.4)
 ```
@@ -285,7 +285,7 @@ mas banquet {
 
     agent king : roles/Host.asl {
         ag-class:      regia.RegiaAgent
-        temper:        temper(bravery(0.5), sympathy(0)[mood], aggressiveness(0)[mood])
+        temper:        temper(bravery(0), sympathy(0)[mood], aggressiveness(0)[mood])
         strategy:      most_similar
         address:       localhost
         port:          9081
@@ -293,7 +293,7 @@ mas banquet {
 
     agent percival : roles/Guard__Guest.asl {
         ag-class:      regia.RegiaAgent
-        temper:        temper(bravery(0.8), sympathy(0.3)[mood], aggressiveness(0.1)[mood])
+        temper:        temper(bravery(0.6), sympathy(0.3)[mood], aggressiveness(0.1)[mood])
         strategy:      most_similar
         address:       localhost
         port:          9082
@@ -303,7 +303,7 @@ mas banquet {
 
     agent noble_1 : roles/Guest.asl {
         ag-class:      regia.RegiaAgent
-        temper:        temper(bravery(random(0.2, 0.8)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])
+        temper:        temper(bravery(random(-0.6, 0.6)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])
         strategy:      most_similar
         address:       localhost
         port:          9086
@@ -324,7 +324,7 @@ The `.jcm` is written only when the cast declares at least one kind or individua
 
 Each Agent's user parameters are written out in full:
 
-- `temper` lists the Propensities that the Playbooks the Agent's Roles can be given name in a Label or a `SHIFT`: the same reach as the Role files. Each comes with the value from `banquet.regin`, or the neutral value where none is given: 0.5 for a Trait, 0 for a Mood. Moods are tagged `[mood]`, and a negative value is written as it is.
+- `temper` lists the Propensities that the Playbooks the Agent's Roles can be given name in a Label or a `SHIFT`: the same reach as the Role files. Each comes with the value from `banquet.regin`, or the neutral value where none is given: 0, for a Trait and a Mood alike. Moods are tagged `[mood]`, and a negative value is written as it is.
 - `strategy` comes from `TARGET jason:`, and is written exactly when `temper` is: VEsNA-Pro throws on a `temper` without it.
 - `address` and `port`.
 
@@ -358,8 +358,8 @@ Every VEsNA body connects to the game on a port of its own, and Jason's `instanc
 | 9080 | the game link | | |
 | 9081 | `king` | `roles/Host.asl` | neutral |
 | 9082 | `percival` | `roles/Guard__Guest.asl` | the knight's |
-| 9083–9084 | `hothead_1`, `hothead_2` | `roles/Guest.asl` | `bravery(0.9)`, `sympathy(-0.4)[mood]`, `aggressiveness(random(0.6, 1))[mood]` |
-| 9085 | `knight_1` | `roles/Guard__Guest.asl` | `bravery(0.8)`, `sympathy(0.3)[mood]`, `aggressiveness(0.1)[mood]` |
+| 9083–9084 | `hothead_1`, `hothead_2` | `roles/Guest.asl` | `bravery(0.8)`, `sympathy(-0.4)[mood]`, `aggressiveness(random(0.6, 1))[mood]` |
+| 9085 | `knight_1` | `roles/Guard__Guest.asl` | `bravery(0.6)`, `sympathy(0.3)[mood]`, `aggressiveness(0.1)[mood]` |
 | 9086–9091 | `noble_1` … `noble_6` | `roles/Guest.asl` | three `random(…)` |
 | 9092–9094 | `servant_1` … `servant_3` | `roles/Servant.asl` | neutral |
 
@@ -380,7 +380,7 @@ Spec: chapter 36, *Ports and addresses*, *Transpiler checks*.
 ```regia
 KIND knight, PLAYS Guest, Guard:
     COUNT 1
-    bravery AT 0.8
+    bravery AT 0.6
     sympathy AT 0.3
     aggressiveness AT 0.1
 ```
@@ -407,10 +407,10 @@ Spec: chapter 36, *The top-level file of an Agent*. For the Role files, chapter 
 
 ## Drawing `RANDOM`
 
-A noble's `bravery AT RANDOM(0.2, 0.8)` is drawn when the agent is created, never by the Transpiler. The `.jcm` carries the roll as it is, `bravery(random(0.2, 0.8))`, and `regia.RegiaAgent` replaces each `random(a, b)` with a decimal drawn from [a, b] before it hands the `temper` to VEsNA-Pro, which reads only numbers.
+A noble's `bravery AT RANDOM(-0.6, 0.6)` is drawn when the agent is created, never by the Transpiler. The `.jcm` carries the roll as it is, `bravery(random(-0.6, 0.6))`, and `regia.RegiaAgent` replaces each `random(a, b)` with a decimal drawn from [a, b] before it hands the `temper` to VEsNA-Pro, which reads only numbers.
 
 - The draw comes from the agent's own Jason generator, which `regia-jason` seeds from the run's seed and the agent's name, so a run with the same seed draws the same values for the six nobles.
-- Each Agent with a `temper` writes one `cast` entry with the values it starts with, drawn or not: `TEMPER noble_1 bravery 0.47 …` (*The Trace*).
+- Each Agent with a `temper` writes one `cast` entry with the values it starts with, drawn or not: `TEMPER noble_1 bravery -0.06 …` (*The Trace*).
 
 Spec: chapter 36, *Drawing `RANDOM`*. For the seed, chapter 35.
 
@@ -475,10 +475,10 @@ Spec: chapter 33, *The Root Director's starting cast*. For `regia_rank_prefix`, 
 ```regia
 KIND hothead, LIKE noble:
     COUNT 2
-    bravery AT 0.9
+    bravery AT 0.8
     sympathy AT -0.4
     aggressiveness AT RANDOM(0.6, 1)
-    LEARN grudge(percival, 2)                # every hothead has a score to settle with Sir Percival
+    RECORD grudge(percival, 2)               # every hothead has a score to settle with Sir Percival
 ```
 
 ```asl
@@ -499,10 +499,10 @@ Spec: chapter 36, *Setup lines of kinds and individual Agents*. For when they ru
 
 ```asl
 regia_kind(noble, [guest], "roles/Guest.asl",
-           [temper("temper(bravery(random(0.2, 0.8)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])"),
+           [temper("temper(bravery(random(-0.6, 0.6)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])"),
             strategy(most_similar), address(localhost)]).
 regia_kind(servant, [servant], "roles/Servant.asl",
-           [temper("temper(bravery(0.5), sympathy(0)[mood], aggressiveness(0)[mood])"),
+           [temper("temper(bravery(0), sympathy(0)[mood], aggressiveness(0)[mood])"),
             strategy(most_similar), address(localhost)]).
 /* … hothead, knight */
 ```

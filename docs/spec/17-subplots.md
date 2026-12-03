@@ -29,7 +29,7 @@ PLOT HonorDuel(quarrel):
     ROLE Challenger
     ROLE Defender
     ROLE Challenger:
-        LEARN grievance(?quarrel)
+        RECORD grievance(?quarrel)
     ...
 
 # in RoyalBanquet
@@ -39,7 +39,7 @@ WHEN insult_thrown(?insult), FROM Guest ?offended:
 
 - **A parameter is a Placeholder filled in every Block of the Plot**: its Role setups (the one Placeholder a setup may use, chapter 16), `DURING PLOT` and every Phase. `quarrel` is read as `?quarrel`. It is fixed for the Staging: a Plan can't fill it again, and a Trigger that names it tests it, as any filled Placeholder (chapter 03).
 - **The arguments must be filled** when `START SUBPLOT` runs: Values or filled Placeholders, as for `END PLOT WITH`. An Agent is allowed, and the Subplot can send it Messages and test it with `PLAYS`. A Role is not a Value and can't be an argument (ADR 0023).
-- **A Plot has one parameter count** (ADR 0006). A Plot with parameters is always written with them in `START SUBPLOT`, its ending Triggers and `DROP SUBPLOT`, with `?` where any value will do. A Plot without parameters is written bare. `PRECEDENCE` names the Plot bare either way: it ranks the Plot, and all its Stagings share that rank (*Precedence*, below).
+- **A Plot has one parameter count** (ADR 0006). A Plot with parameters is always written with them in `START SUBPLOT`, its ending Triggers and `DROP SUBPLOT`, with `?` where any value will do. A Plot without parameters is written bare. `PRECEDENCE` names the Plot bare either way: a relation naming it holds for all its Stagings (*Precedence*, below).
 - **The Root Plot takes none.** Instancing starts it with nothing to pass (chapter 21, `R21_14-root-plot-with-parameters`).
 - The parameters are part of the Plot's Interface, and are declared, not inferred: the header says them (chapter 38).
 
@@ -160,7 +160,7 @@ DURING PLOT:
 | `WHEN P DROPPED` | was ended by this Staging: `DROP SUBPLOT`, or `UNTIL EXITED` when the Phase was left |
 | `WHEN P ENDED` | ended in any of these ways, **after** the specific Trigger's Plan |
 
-- These are Trigger kinds for Directors, past tense like `LEARNED`, `FORGOTTEN`, `DROPPED`, `FAILED` (chapter 05). A name has one kind in the Program (ADR 0006), so no `SUBPLOT` word is needed, and `DROPPED` or `ENDED` after a Goal's name is the Goal's ending (chapters 05, 20).
+- These are Trigger kinds for Directors, past tense like `RECORDED`, `FORGOTTEN`, `DROPPED`, `FAILED` (chapter 05). A name has one kind in the Program (ADR 0006), so no `SUBPLOT` word is needed, and `DROPPED` or `ENDED` after a Goal's name is the Goal's ending (chapters 05, 20).
 - **The words are shared with Goals, each with one meaning** (chapter 01, ADR 0047). `FINISHED` is the Subplot's own word for "ended by itself", as `REACHED` and `FAILED` are a Goal's: a Subplot has no success or failure, and its Outcome says how it went. `DROPPED` is "stopped on purpose by whoever started it", for a Goal and a Subplot alike. `ENDED` is "over, however it went", never takes a complement, and always fires after the specific Trigger.
 - A Plot with parameters is written with them: `WHEN HonorDuel(?q) FINISHED WITH duel_settled(?w):`. The arguments are matched as a Trigger's always are, filling Placeholders or testing filled ones, so the Plan knows which Staging ended.
 - **`WITH <event>` after `FINISHED` matches an Outcome**, filling Placeholders as any Trigger does (chapter 03), as `WITH` after `FAILED` matches a Reason (chapter 11).
@@ -193,10 +193,10 @@ DURING PLOT:
 
 ## Precedence
 
-Spec 13 ranks a Subplot by its position under its parent. Nothing new is needed:
+Spec 13 ranks a Subplot by its place under its parent. Nothing new is needed:
 
-- Two Stagings of one Subplot under the same parent share that position and tie. They are one Plot with one set of Playbooks.
-- A Plot started from two different parents has a position under each. An Agent holding Givings from both keeps the better rank, as spec 13 says of a Playbook given twice.
+- Each Staging is its own place. Two Stagings of one Subplot under the same parent are siblings: where nothing else decides, the more recently started one wins (chapter 13).
+- A Plot started from two different parents has a place under each. Its Playbooks compete from every place they hold and the best counts, as chapter 13 says of a Playbook given by two Plots.
 - The rank key's encoding: chapter 32 (`32-jason-precedence.md`). A Staging gets its place from its parent in `regia_start`.
 
 ## No cycles

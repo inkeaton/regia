@@ -19,13 +19,13 @@ A Plan **fails** when one of its Statements can't be carried out:
 
 - **Custom Actions** fail only when the Target, or the game behind it, reports that they failed. Regia never checks the world itself. On a Target that never reports failure, every Custom Action succeeds. A `DO … , WITHOUT WAITING` fails only if the game refuses the Action; a later failure is only traced (chapter 08).
 - **Nothing else to do with time fails.** 2.0 has no timeout clauses (chapter 12): the limit of a `WAIT … UNTIL` running out lets the Body carry on, an `AFTER` is a Trigger, and a Plan stopped during a `WAIT` just stops.
-- The no-ops of chapter 08 (learning a known Fact, forgetting an unknown one, dropping a Goal that isn't pursued) and an all-zero Random choice (chapter 09) are **not** failures.
+- The no-ops of chapter 08 (recording a known Fact, forgetting an unknown one, dropping a Goal that isn't pursued) and an all-zero Random choice (chapter 09) are **not** failures.
 - **Calling off is not a failure.** A Plan stopped while it waits in `DO` calls its Action off (chapter 08), and nothing fails because of it.
 - **A drop is not a failure.** A Body waiting on a Goal that is dropped stops, and its own Goal is dropped with it (chapter 08, ADR 0018).
 
 ### What a failed Plan leaves behind
 
-The Plan **stops at the failing Statement**, and the rest of its Body doesn't run. **Nothing is undone**: Facts already learned or forgotten stay that way, Messages already sent stay sent, Custom Actions already done stay done, and Goals started `WITHOUT WAITING` keep going.
+The Plan **stops at the failing Statement**, and the rest of its Body doesn't run. **Nothing is undone**: Facts already recorded or forgotten stay that way, Messages already sent stay sent, Custom Actions already done stay done, and Goals started `WITHOUT WAITING` keep going.
 
 ## How failure spreads
 
@@ -49,7 +49,7 @@ TO find_food:
 
 ## When no Plan applies
 
-- **A Cue, or a Fact learned or forgotten**, that no Plan applies to is simply ignored. This is normal and isn't a failure: most Agents ignore most Cues.
+- **A Cue, or a Fact recorded or forgotten**, that no Plan applies to is simply ignored. This is normal and isn't a failure: most Agents ignore most Cues.
 - **A Goal with no applicable `TO` Plan fails at once.** That covers a Goal with no `TO` Plan at all, and one where every recipe the Agent holds lets it fall through: every `GIVEN` is false and there is no `ELSE` (chapters 06 and 13). A recipe whose `GIVEN`s all fail doesn't fail the Goal by itself; a recipe for the same Goal in another Playbook the Agent holds, ranked after it, still gets its turn. This holds however the Goal was given: by `PURSUE`, by `ASK` from another Agent, or by a Director.
 
 ## `FAIL`
@@ -67,7 +67,7 @@ TO buy(?item):
 
 - In a `TO g` Plan it fails `g`, which then spreads as above. In a `WHEN` Plan it just stops the Plan.
 - It can appear anywhere a Statement can, and usually sits in an `IF` branch or a Random choice Option.
-- It is worded like its Trigger kind: `FAIL`/`FAILED`, the same pattern as `LEARN`/`LEARNED` and `DROP`/`DROPPED`.
+- It is worded like its Trigger kind: `FAIL`/`FAILED`, the same pattern as `RECORD`/`RECORDED` and `DROP`/`DROPPED`.
 
 ## Reasons
 
@@ -115,7 +115,7 @@ WHEN find_food FAILED:
     PURSUE beg_for_food, WITHOUT WAITING
 
 WHEN avenge(?s) FAILED:
-    LEARN fears(?s)
+    RECORD fears(?s)
 ```
 
 - It fires when the Goal fails for any reason in this chapter: a failed `TO` Plan, no applicable `TO` Plan, or a waited-on sub-Goal failing.

@@ -9,6 +9,6 @@ PLAYBOOK Scheming:
     WHEN idle:
         GIVEN NOT poured AND grudge(?mark, ?size), LOWEST ?size:
             DO pour_poison(?mark), WITHOUT WAITING    # we don't stand there while it dissolves
-            LEARN poured
+            RECORD poured
             DO slip_away
         # no ELSE: once the poison is poured, idle falls through to small talk

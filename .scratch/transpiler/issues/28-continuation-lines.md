@@ -19,7 +19,7 @@ Book ch 5.3: `layout`'s state (open `(` count, last code token) as a struct with
 
 ## Test first
 
-A dump snapshot of chapter 01's `WHEN hates(?h) LEARNED, …` example, and unit tests for `f(a,` / `b)` and a `,` before a comment.
+A dump snapshot of chapter 01's `WHEN hates(?h) RECORDED, …` example, and unit tests for `f(a,` / `b)` and a `,` before a comment.
 
 ## Done when
 

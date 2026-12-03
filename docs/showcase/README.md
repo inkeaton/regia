@@ -116,7 +116,7 @@ Guide: [Syntax](../guide/02-syntax.md)
 | Plain comments | `#`, `#[ … ]#` | everywhere; one `#[ … ]#` in `pl/royal_banquet` (counting by hand) |
 | Doc comments: Form, Keys | `#@key:`, `#@desc[ … ]#`, `desc`/`version` | file Doc comment on `pl/royal_banquet` (`#@version`, `#@desc[ … ]#`) |
 | Attachment | on Plot, Playbook, Role, Phase, Plan, item | every Plot and Playbook; Role `Guest` and Phase `feast` in `pl/royal_banquet`; Phase `betting` in `pl/honor_duel`; the scowling Plan in `pb/noble_socializing`; items in `voc` (`seize`, `eat`, …) |
-| Allowing a warning: `#@allow` | `#@allow: R13_05-competition-ordered-by-name` | `snippet` (an order by name between two Playbooks never held together, chapter 02's own case) |
+| Allowing a warning: `#@allow` | `#@allow: R13_07-unreachable-trigger-block` | `snippet` (a Trigger Block kept on purpose below one that always catches it, chapter 02's own case) |
 | Instancing | (no comment form) | — |
 
 ### 03 Parameters and placeholders
@@ -143,6 +143,7 @@ Guide: [Placeholders and Expressions](../guide/05-placeholders-and-expressions.m
 | Section | Construct | Place |
 |---|---|---|
 | Numbers | whole and decimal | `banquet.regin` Propensity values; Labels |
+| Percentages | `n%` as a Propensity value | `pb/noble_socializing` `SHIFT sympathy BY -20%`; a `SUITS` value, `AT RANDOM(20%, 80%)` and `BY +10%` (`R04_09-unary-plus`): snippet |
 | Arithmetic, Comparisons, Order | `*`, `>=`, `/` | `pl/royal_banquet` `COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3` |
 | Random numbers | `RANDOM(a, b)` in a setup, a Body and a condition | Role setup `purse(RANDOM(5, 20))`; `pb/wagering` `RANDOM(1, ?gold / 2)` (a whole roll, guarded); `pb/noble_socializing` `IF RANDOM(1, 100) <= 30:` |
 | Where Expressions can appear | in a Body argument | `pb/wagering` `UPDATE purse(?gold) TO purse(?gold - ?stake)`; in a Message argument: snippet |
@@ -164,7 +165,7 @@ Guide: [The logic of Regia](../guide/01-the-logic-of-regia.md), [Plans](../guide
 | Cues are momentary; Events | `CUE` | `voc` |
 | Trigger kinds | | spread; each placed under its own chapter |
 | How a Pursuit ends | `REACHED`, `DROPPED`, `FAILED`, `ENDED` | `pb/dining` (all four); done-Signals on `ENDED` in `pb/courtesy`, `pb/hosting`, `pb/dining`, `pb/wagering` |
-| Where it came from: `FROM` | `, FROM Role`, `, FROM ?who`, `, FROM Role ?who`, `, FROM DIRECTOR` | `pb/dining` `, FROM waiter`, `pb/keeping_watch` `, FROM ?speaker`, `pl/royal_banquet` `, FROM Guest ?g`, `pb/keeping_watch` `LEARNED, FROM DIRECTOR` |
+| Where it came from: `FROM` | `, FROM Role`, `, FROM ?who`, `, FROM Role ?who`, `, FROM DIRECTOR` | `pb/dining` `, FROM waiter`, `pb/keeping_watch` `, FROM ?speaker`, `pl/royal_banquet` `, FROM Guest ?g`, `pb/keeping_watch` `RECORDED, FROM DIRECTOR` |
 | The game and the Agent itself | `FROM GAME`, `FROM ME` | 2.0 |
 | Alternatives: `OR` | | 2.0 |
 | Who pursued it: `BY` | | 2.0; "In 2.0" note on each done-Signal |
@@ -193,7 +194,7 @@ Guide: [Messages](../guide/10-messages.md)
 | Recipients | Role, `?who`, `EVERYONE`, counted | `pb/noble_socializing` `TELL EVERYONE scandal(?foe)`; `pb/dining` `ASK 1 OF waiter`; `pl/honor_duel` `ASK ?backer` |
 | Signals | | `pb/courtesy`, `pb/dining`, `pb/duelling` |
 | Delivery | | — |
-| A told Fact; A Fact or a Cue | a Fact told by an Agent | `pb/noble_socializing` `wronged`, heard with `LEARNED, FROM peer` |
+| A told Fact; A Fact or a Cue | a Fact told by an Agent | `pb/noble_socializing` `wronged`, heard with `RECORDED, FROM peer` |
 | Taking a told Fact back | forgetting in the owning Playbook | `pb/keeping_watch` `WHEN REMOVED: FORGET on_duty` |
 | A told Cue | | `pb/serving` → Guest `sold_out(?dish)` |
 | An asked Goal | | `pb/dining` → `pb/serving` |
@@ -207,7 +208,8 @@ Guide: [Actions and time](../guide/07-actions-and-time.md)
 
 | Section | Construct | Place |
 |---|---|---|
-| Facts; Updating a Fact | `LEARN`, `FORGET`, `UPDATE` | `pb/wagering` `UPDATE purse(…)`; `pb/duelling` |
+| Facts; Updating a Fact | `RECORD`, `FORGET`, `UPDATE` | `pb/wagering` `UPDATE purse(…)`; `pb/duelling` |
+| Forgetting every match | `FORGET ALL` with a blank and a filled Placeholder | `pb/duelling` `WHEN REMOVED: FORGET ALL stamina(?)`; `pl/honor_duel` `FORGET ALL wager(?who, ?)` |
 | Pursuing; Dropping | `PURSUE`, `DROP` | `pb/dining` `WHEN hungry FORGOTTEN: DROP have_dinner`; `pb/duelling` `DROP strike` (both stop a waiting recipe) |
 | Repeating | recipe ending `PURSUE` own Goal `, WITHOUT WAITING` | `pb/duelling` `strike` |
 | Sending | `EVERYONE` | as ch 07 |
@@ -272,10 +274,10 @@ Guide: [Precedence and Labels](../guide/16-precedence-and-labels.md)
 | Section | Construct | Place |
 |---|---|---|
 | Candidates; Order; Inside a Playbook | falling through | `pb/keeping_watch` and `pb/noble_socializing` on `scandal`; `pb/dining` `served(roast)` |
-| Who orders what; Defaults | | — |
-| `PRECEDENCE` | `OVER … ON`, `OVER` between Subplots, `PARENT OVER SELF` | `pl/royal_banquet` (`Keeping_watch OVER NobleSocializing ON scandal`, `HonorDuel OVER Poisoning`); `pl/honor_duel` `PARENT OVER SELF ON scandal`; a relation `ON` a recipe or a Fact change: snippet |
-| Suits alternatives inside a Playbook | | `pb/noble_socializing` insult reactions; `pb/duelling` `challenged` |
-| `TIES` between Playbooks | `TIES … ON` | `pl/royal_banquet` `Dining TIES NobleSocializing ON insulted` |
+| Who orders what; Defaults | a Subplot over its parent's Playbooks; a default left out | `pl/royal_banquet`: `Poisoning`'s `Scheming` over `NobleSocializing` on `idle`; the `Poisoning` defaults left out on `scandal`. No competition is left to recency alone |
+| `PRECEDENCE` | `OVER … ON`, `SELF OVER` a Subplot, `OVER` between Subplots | `pl/royal_banquet` (`Keeping_watch OVER NobleSocializing ON scandal`, `SELF OVER HonorDuel ON scandal`, `HonorDuel OVER Poisoning`); a relation `ON` a recipe or a Fact change: snippet |
+| Suits alternatives inside a Playbook | | `pb/noble_socializing` insult reactions; `pb/duelling` `challenged` (two bounds) |
+| Candidates the relations leave unordered | Suits alternatives across two Playbooks | `pl/royal_banquet`: `Dining` and `NobleSocializing` on `insulted`, both labelled; the retired `TIES`: snippet |
 | What the language promises; Instancing | | — |
 
 ### 14 Labels
@@ -284,9 +286,10 @@ Guide: [Precedence and Labels](../guide/16-precedence-and-labels.md)
 
 | Section | Construct | Place |
 |---|---|---|
-| Propensities; Writing Labels; The Labels | Traits, Moods, `SUITS`, `SHIFTS` | `voc`; `pb/noble_socializing`; `pb/duelling`; `pb/dining` |
-| Where Labels go; Suits alternatives | a `SHIFTS` on a `GIVEN`; one alternative with a Context | `pb/noble_socializing` (gossip; the scowling Plan) |
-| The `SHIFT` Statement | | `pb/noble_socializing` `SHIFT sympathy BY -0.2` |
+| Propensities; Writing Labels; The Labels | Traits, Moods, `SUITS … AT`, `ABOVE`, `BELOW` | `voc`; `pb/noble_socializing` (`AT`); `pb/duelling` `challenged` (`ABOVE`, `BELOW`); `pb/dining`; a comparison sign (`R14_14-comparison-in-suits`): snippet |
+| Where Labels go; Suits alternatives | one alternative with a Context | `pb/noble_socializing` (the scowling Plan) |
+| The `SHIFT` Statement | a percentage; first in a Body for a whole-Plan change; first in a `GIVEN` | `pb/noble_socializing` `SHIFT sympathy BY -20%`, the laughing Plan, the scowling Plan's `GIVEN`, the gossip `GIVEN`; `pb/dining` `FAILED`; `pb/duelling` `challenged`, `hit` |
+| The retired `SHIFTS` Label | `R14_13-retired-shifts-label` | snippet |
 | Targets without Labels | | — |
 
 ### 15 Roles and mappings
@@ -386,8 +389,8 @@ Guide: [The logic of Regia](../guide/01-the-logic-of-regia.md), [Randomness](../
 | The Root Plot | `ROOT` | `banquet.regin` |
 | Agent kinds; `LIKE` | `KIND`, `COUNT`, `LIKE` | `banquet.regin` (`hothead LIKE noble`) |
 | Removing a kind: `NO KIND` | `NO KIND`, `NO AGENT`, a kind kept as a template | `runs/grudges` (`NO KIND knight`, `percival LIKE knight` kept); `runs/short_evening` (`NO AGENT percival`) |
-| Individual Agents; Instancing names | `AGENT`, a Name from Instancing | `banquet.regin` `king`, `percival LIKE knight`; `LEARN grudge(percival, 2)` |
-| Setup lines | `LEARN` in a kind | `banquet.regin` `hothead` |
+| Individual Agents; Instancing names | `AGENT`, a Name from Instancing | `banquet.regin` `king`, `percival LIKE knight`; `RECORD grudge(percival, 2)` |
+| Setup lines | `RECORD` in a kind | `banquet.regin` `hothead` |
 | The seed | `SEED` | every cast in `runs/` |
 | Target settings | `TARGET jason:` | `banquet.regin` (the default `strategy`, written out) |
 
@@ -401,7 +404,7 @@ Guide: [Matching](../guide/06-matching.md)
 | Picks; The ranked Placeholder | `HIGHEST`, `LOWEST`, `, RANDOMLY` | `pl/honor_duel` `HIGHEST ?stake, RANDOMLY`; `pb/scheming` `LOWEST ?size` |
 | A weighted Pick | | `pb/noble_socializing` `vent`: `WEIGHT ?size` |
 | Where Picks are allowed | | — (errors in snippets) |
-| `FOR EACH`; Forgetting everything that matches | | `pb/dining` each dish; `pl/honor_duel` `Spectator ?who LEFT` forgets the leaver's wagers |
+| `FOR EACH`; Forgetting everything that matches | | `pb/dining` each dish; `FORGET ALL` as ch 08 |
 | `COUNT` | | `pl/royal_banquet` hand counts; `pb/noble_socializing` `?grudges` |
 
 ### 38 Interfaces
@@ -416,7 +419,7 @@ Guide: [Interfaces](../guide/15-interfaces.md)
 
 ## Gaps that stay gaps
 
-A Subplot inside a Subplot; a Plot started from two parents; a file with two Plots; two sibling `.regin` files; a Multi-definition with `AS`; an item declared in two files; a Goal with recipes in two Playbooks; a Playbook with two Roles; a Failure that climbs three or more levels; a Phase with no `DURING` Block; a relation `ON` a recipe or a Fact change; a Random choice in a Director.
+A Subplot inside a Subplot; a Plot started from two parents; a file with two Plots; two sibling `.regin` files; a Multi-definition with `AS`; an item declared in two files; a Goal with recipes in two Playbooks; a Playbook with two Roles; a Failure that climbs three or more levels; a Phase with no `DURING` Block; a relation `ON` a recipe or a Fact change; a competition with no `SUITS` left to the most recent; a Random choice in a Director.
 
 ## Interactions the world forces
 

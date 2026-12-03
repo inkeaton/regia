@@ -5,7 +5,7 @@ FACT invited, banquet_tonight
 
 PLOT Banquet:
     ROLE Guest STARTS WITH:              #! error R16_08-retired-starts-with
-        LEARN invited.
+        RECORD invited.
     CAST STARTS WITH:                    #! error R16_08-retired-starts-with
-        LEARN banquet_tonight.
+        RECORD banquet_tonight.
     PHASE reception INITIAL.

@@ -1,6 +1,6 @@
 # Givings in Jason
 
-How the Jason Target gives Playbooks to Agents and takes them away at runtime: which Plans an Agent holds, how a Giving is recorded, the messages between Director and Agent, how the record is read, and what stops when a Playbook is taken away. Decided in the ticket *Giving and taking Playbooks at runtime* (`.scratch/regia-2/issues/35-giving-playbooks-at-runtime.md`). It builds on chapter 28's layout and the research *Dynamic plan loading in Jason*, and answers the last `#discuss` of primer ch.8. It implements chapters 10 (local items), 15 (Givings and bindings), 16 (Role setup), 19 (standing Givings) and 20 (`?who` Givings). Rank values come from chapter 32. The message forms in *Reading the record* were decided in the ticket *Messages and told Facts in ASL* (`.scratch/showcase-1-5/issues/12-messages-in-asl.md`), and the Plans' side of them is in chapter 39. The `Target` and `Until` arguments, `EXCEPT` in a binding, Givings set aside and given back, and the take-away messages were decided in the ticket *Exclusions, one Agent and a Phase in the Giving record* (`.scratch/showcase-1-5/issues/15-giving-record.md`). `ASSIGNED`, the closing of a Playbook taken away and `regia_holds` were decided in the ticket *A Playbook's opening and closing in ASL* (`.scratch/showcase-1-5/issues/16-opening-and-closing.md`), following chapter 15 and ADR 0021.
+How the Jason Target gives Playbooks to Agents and takes them away at runtime: which Plans an Agent holds, how a Giving is recorded, the messages between Director and Agent, how the record is read, and what stops when a Playbook is taken away. Decided in the ticket *Giving and taking Playbooks at runtime* (`.scratch/regia-2/issues/35-giving-playbooks-at-runtime.md`). It builds on chapter 28's layout and the research *Dynamic plan loading in Jason*, and answers the last `#discuss` of primer ch.8. It implements chapters 10 (local items), 15 (Givings and bindings), 16 (Role setup), 19 (standing Givings) and 20 (`?who` Givings). Rank values come from chapter 32. The message forms in *Reading the record* were decided in the ticket *Messages and told Facts in ASL* (`.scratch/showcase-1-5/issues/12-messages-in-asl.md`), and the Plans' side of them is in chapter 39. The `Target` and `Until` arguments, `EXCEPT` in a binding, Givings set aside and given back, and the take-away messages were decided in the ticket *Exclusions, one Agent and a Phase in the Giving record* (`.scratch/showcase-1-5/issues/15-giving-record.md`). `ASSIGNED`, the closing of a Playbook taken away and `regia_holds` were decided in the ticket *A Playbook's opening and closing in ASL* (`.scratch/showcase-1-5/issues/16-opening-and-closing.md`), following chapter 15 and ADR 0021. The `Seq` of a Giving was added in the ticket *Recency in Jason* (`.scratch/priority-recency/issues/03-recency-in-jason.md`).
 
 ## Plans are compiled in, Givings switch them on
 
@@ -23,8 +23,8 @@ Each Role file lists the Playbooks it includes as initial beliefs, `regia_playbo
 Every plan generated from Playbook P starts its context with a test that P is given, the rule `regia_is_given` of `regia/agent.asl`:
 
 ```
-regia_is_given(P) :- regia_given(P, _, _, _, _, _).
-regia_given_or_closing(P, C) :- regia_is_given(P) | regia_closing(C, P, _, _, _, _, _).
+regia_is_given(P) :- regia_given(P, _, _, _, _, _, _).
+regia_given_or_closing(P, C) :- regia_is_given(P) | regia_closing(C, P, _, _, _, _, _, _).
 
 +!greet(G) : regia_is_given(nobleSocializing) & <designer's Context> <- …
 ```
@@ -40,7 +40,7 @@ regia_given_or_closing(P, C) :- regia_is_given(P) | regia_closing(C, P, _, _, _,
 Each Giving an Agent holds is one belief:
 
 ```
-regia_given(Playbook, Director, Target, Rank, Bindings, Until)
+regia_given(Playbook, Director, Target, Rank, Bindings, Until, Seq)
 ```
 
 | Argument | Holds |
@@ -48,11 +48,13 @@ regia_given(Playbook, Director, Target, Rank, Bindings, Until)
 | `Playbook` | the Playbook's Jason name (`nobleSocializing`) |
 | `Director` | the Jason agent name of the giving Director, taken from the message's `[source]`, never from its arguments. It is also the giving Staging's identity: each Staging is its own Director agent (chapter 31) |
 | `Target` | `role(guest)` for a Giving to a Role: whole, counted, with or without `EXCEPT`, or from the Role's setup. `role(cast)` for a Giving to `CAST`: whole, counted, with or without `EXCEPT`, or from the `CAST` setup. `agent(Name)` for a Giving to `?who`. The `EXCEPT` of a target isn't recorded here: an Agent left out never receives the Giving, and the Director's standing record keeps the list (chapter 30) |
-| `Rank` | the rank key of this Giving (chapter 13); a path of levels from the Root Plot down, chapter 32 |
+| `Rank` | the rank key of this Giving (chapter 13): its place in the tree, a path of steps from the Root Plot down, each naming a member of a Plot's table and what ranks above it (chapter 32). It is what the Director sent |
 | `Bindings` | one entry per Playbook Role: `bind(host, live(host, Except))` for a whole-Role Mapping, resolved live in that Director's Staging (*`EXCEPT` in a binding*, below); `bind(rival, fixed([a1, a2]))` for a counted pick or `MAPPING ?who` |
 | `Until` | `staging` for a Giving that lasts until it is taken away or the Staging ends; `phase(feast)` for a Giving made **for a Phase**: from the Phase's setup, or carrying `UNTIL EXITED` (chapters 15, 16) |
+| `Seq` | the Giving's **age** (chapter 13, *Defaults*): the Agent's own count of the Givings it has received, from `regia_given_seq(N)`, taken when the Giving arrives. A larger `Seq` is more recent |
 
-- **There is no Giving id.** A Giving is identified by Playbook, Director, Target and `Until`. Two identical Givings (the same `ASSIGN` running again with the same bindings) are the same belief, and Givings that differ only in bindings or rank add up as spec 15 says. Taking away matches on Playbook, Director and Target, so it removes all of them at once, which is what `REMOVE` means anyway (chapter 15).
+- **There is no Giving id.** A Giving is identified by Playbook, Director, Target and `Until`. Two identical Givings (the same `ASSIGN` running again with the same bindings) are the same belief: the second one only gives it a new `Seq`, so giving a Playbook again makes it the most recent (chapter 13). Givings that differ only in bindings or rank add up as spec 15 says. Taking away matches on Playbook, Director and Target, so it removes all of them at once, which is what `REMOVE` means anyway (chapter 15).
+- **`Seq` is an age, not an identity.** Nothing matches on it: taking away, setting aside and every reader ignore it, and only `selectOption` reads it (chapter 32).
 - **`Until` is an argument, not an annotation.** Jason merges the annotations of identical literals, so a Plot-level Giving and an identical `UNTIL EXITED` one would become one belief, and leaving the Phase would take both. As separate beliefs they are two Givings, and leaving the Phase takes only its own.
 - **"A target that includes `Guest`"** (chapter 15) is `role(guest)`, or `role(cast)` when the Agent plays `Guest` in that Director's cast copy at the time of the take. A Giving to `agent(Name)` never includes a Role: it was never made to the Guests.
 - **The Director's address is the Staging's identity** (chapter 31), so a `SIGNAL` always has someone to send to.
@@ -64,10 +66,10 @@ regia_given(Playbook, Director, Target, Rank, Bindings, Until)
 `REMOVE P FROM Guest ?who` takes `?who` out of Givings that go on for everyone else, and `ASSIGN P TO Guest ?who` gives it back with their bindings (chapter 15). The Director doesn't track counted Givings or setup Givings, so the Agent keeps what it lost:
 
 ```
-regia_aside(Playbook, Director, Target, Rank, Bindings, Until)
+regia_aside(Playbook, Director, Target, Rank, Bindings, Until, Seq)
 ```
 
-- `regia_set_aside` moves every matching `regia_given` to `regia_aside`, unchanged. `regia_restore` moves them back.
+- `regia_set_aside` moves every matching `regia_given` to `regia_aside`, unchanged. `regia_restore` moves them back with a **new `Seq`**: giving back is an `ASSIGN` made now, so the restored Giving is the most recent (chapter 13).
 - The guard and every reader ignore `regia_aside`. A Playbook whose Givings are all set aside isn't held: its Plans stop, as on any take-away, and `REMOVED` fires (chapter 15). Restoring one fires `ASSIGNED`.
 - A full take clears what was set aside too: `REMOVE … FROM Guest` and `FROM CAST`, the Phase being left, the Staging ending. After `FROM Guest` there is nothing left to give back (chapter 15).
 - A leaver is dropped from the `fixed` lists of `regia_aside` as from those of `regia_given` (chapter 33).
@@ -91,7 +93,9 @@ The Director gives and takes away with `achieve` messages. The Agent handles the
 // Agent side, in regia/agent.asl
 @regia_give[atomic]
 +!regia_give(P, T, R, B, U)[source(D)] : regia_playbook(P)
-   <- +regia_given(P, D, T, R, B, U)
+   <- // S is the next number of regia_given_seq(N)
+      // an identical regia_given(P, D, T, R, B, U, _) is replaced: only its Seq changes
+      +regia_given(P, D, T, R, B, U, S)
       // if P was neither held nor closing just before: !!regia_assigned(P) (Opening, below)
 +!regia_give(P, _, _, _, _)[source(D)]
    <- // trace warning: P isn't in this Agent's files (a Transpiler bug); the Giving is ignored
@@ -111,19 +115,20 @@ The Director gives and takes away with `achieve` messages. The Agent handles the
 
 @regia_restore[atomic]
 +!regia_restore(P, R, Resent)[source(D)]
-   <- // move every regia_aside(P, D, T, …) whose T includes R back to regia_given
+   <- // move every regia_aside(P, D, T, …) whose T includes R back to regia_given, each with the next Seq
       // nothing moved and Resent = false: T15_06-assign-lifts-nothing
       // if P was neither held nor closing just before: !!regia_assigned(P) (Opening, below)
 
 @regia_take_phase[atomic]
 +!regia_take_phase(Ph)[source(D)]
-   <- // remove every regia_given(_, D, _, _, _, phase(Ph)) and regia_aside(…, phase(Ph))
+   <- // remove every regia_given(_, D, _, _, _, phase(Ph), _) and regia_aside(…, phase(Ph))
       // for each Playbook left with no regia_given: stop it (below)
 ```
 
 - `regia_give` carries the record without the Director, which is also the Staging; the Agent adds `D` from `[source]`. A forged or stale argument can't make a Giving look like it came from another Director.
 - A `regia_give` for a Playbook the Agent's files don't hold is a Transpiler bug, not a designer error. The Agent writes a Trace warning and ignores it.
-- A newly given Playbook starts counting its Quota Triggers just by being given: counting is active while some `regia_given` exists (chapter 33). A Playbook given twice keeps both Givings; `selectOption` takes the best Rank per item (chapter 32).
+- **The age follows the order the Givings were made.** One sender's messages reach the Agent in the order they were sent, Jason takes messages and events first in, first out (`Agent.selectMessage` and `Agent.selectEvent`, `jason-interpreter/…/asSemantics/Agent.java`, lines 609 and 648), VEsNA-Pro overrides neither, and `regia_give` is atomic. So the `ASSIGN`s of one Body get their `Seq` in text order, the last one most recent, with nothing extra sent (chapter 13). An agent class that overrode `selectMessage` or `selectEvent` would break this.
+- A newly given Playbook starts counting its Quota Triggers just by being given: counting is active while some `regia_given` exists (chapter 33). A Playbook given twice keeps both Givings; each is its own leaf in `selectOption` (chapter 32).
 
 ### What each Director Statement sends
 
@@ -155,8 +160,8 @@ The Director doesn't track which Agents hold which Givings. A take-away goes to 
 Every reader goes through **`regia_holds`**, a rule in `regia/agent.asl` that holds for each Giving in effect: the Agent's `regia_given` beliefs, and the snapshot of a closing (*The closing*, below):
 
 ```
-regia_holds(P, D, T, R, B, U) :- regia_given(P, D, T, R, B, U).
-regia_holds(P, D, T, R, B, U) :- regia_closing(_, P, D, T, R, B, U).
+regia_holds(P, D, T, R, B, U, S) :- regia_given(P, D, T, R, B, U, S).
+regia_holds(P, D, T, R, B, U, S) :- regia_closing(_, P, D, T, R, B, U, S).
 ```
 
 Outside a closing the two are the same. A closing Plan therefore speaks through the Givings as they were just before the taking (chapter 15). If P is given back while closing, P's Plans read both, old and new, until the closing ends. Only the guard's rules read `regia_given` directly.
@@ -167,7 +172,7 @@ A Playbook Role is read through **one rule** in `regia/agent.asl`. It holds when
 
 ```
 regia_plays(P, R, A) :-
-    regia_holds(P, D, _, _, B, _) & .member(bind(R, X), B) &
+    regia_holds(P, D, _, _, B, _, _) & .member(bind(R, X), B) &
     ( X = live(cast, Ex) & regia_cast(D, _, A) & not regia_excepted(D, Ex, A)
     | X = live(PR, Ex) & PR \== cast & regia_cast(D, PR, A) & not regia_excepted(D, Ex, A)
     | X = fixed(L) & .member(A, L) ).
@@ -198,9 +203,9 @@ A whole-Role binding always carries a list: `live(Role, Except)`, which is `[]` 
 | `TELL 2 OF host f`, `ASK 50% OF host TO g` in P | the same pool, drawn by the Infrastructure plan `!regia_draw` each time the Statement runs (chapter 39) |
 | `?x PLAYS host`, `ME PLAYS host` in P | `regia_plays(p, host, X)`, the Agent itself left in (chapter 39) |
 | `WHEN …, FROM host` in P | `regia_from_role(p, host, S)` for the Sender, the trigger's `source(S)`, tested in the plan's context (chapter 39) |
-| `WHEN …, FROM DIRECTOR` in P | `regia_from_director(p, S)`, which is `regia_holds(p, S, _, _, _, _)` (chapter 39) |
+| `WHEN …, FROM DIRECTOR` in P | `regia_from_director(p, S)`, which is `regia_holds(p, S, _, _, _, _, _)` (chapter 39) |
 | A Quota Trigger over `host` in P | counts against `regia_plays(p, host, _)` (chapter 18) |
-| Precedence | `selectOption` reads `Rank` from `regia_holds` for each candidate's Playbook and takes the best for the candidate's item (chapter 32) |
+| Precedence | `selectOption` reads `Rank` and `Seq` from `regia_holds` for each candidate's Playbook: each Giving is one leaf (chapter 32) |
 
 ## Opening: `ASSIGNED`
 
@@ -222,7 +227,7 @@ When the **last** Giving of P goes, P **closes** (chapter 15, ADR 0021). A Playb
 
 Each of the atomic plans that can take a last Giving, `regia_take`, `regia_set_aside`, `regia_take_phase` and `regia_end_staging` (chapter 31), is one **take step**. Let `Ps` be every Playbook that lost its last Giving in it: leaving `feast` can take `Dining` and the Phase's other Givings together. Still inside the atomic plan:
 
-1. **Snapshot the Givings.** Each removed `regia_given(P, D, T, R, B, U)` of a P in `Ps` becomes `regia_closing(C, P, D, T, R, B, U)`. Removed `regia_aside` records are not kept: they weren't in effect. A Playbook that keeps another Giving is not in `Ps`, and its removed records are just deleted.
+1. **Snapshot the Givings.** Each removed `regia_given(P, D, T, R, B, U, S)` of a P in `Ps` becomes `regia_closing(C, P, D, T, R, B, U, S)`. Removed `regia_aside` records are not kept: they weren't in effect. A Playbook that keeps another Giving is not in `Ps`, and its removed records are just deleted.
 2. **Stop P's running Plans**: `regia.stop_playbook(C, Ps)`, below.
 3. **Clear P's Quota counts** (chapter 18): every `regia_quota(p, …)` is removed (chapter 33).
 4. **Start the closing**: `!!regia_close(C, Ps, Steps)`, below.
@@ -268,10 +273,11 @@ Rows filled in or added in chapter 28's table:
 
 | Concept | Held by | Functor and arguments |
 | --- | --- | --- |
-| A Giving of a Playbook | Agent | `regia_given(Playbook, Director, Target, Rank, Bindings, Until)` |
-| A Giving set aside by `REMOVE … FROM Role ?who` | Agent | `regia_aside(Playbook, Director, Target, Rank, Bindings, Until)` |
-| A Giving as it was before a take, kept while the Playbook closes | Agent | `regia_closing(Closing, Playbook, Director, Target, Rank, Bindings, Until)` |
-| A Giving in effect: given, or in a closing's snapshot | Agent (a rule in `regia/agent.asl`) | `regia_holds(Playbook, Director, Target, Rank, Bindings, Until)` |
+| A Giving of a Playbook | Agent | `regia_given(Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| A Giving set aside by `REMOVE … FROM Role ?who` | Agent | `regia_aside(Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| A Giving as it was before a take, kept while the Playbook closes | Agent | `regia_closing(Closing, Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| A Giving in effect: given, or in a closing's snapshot | Agent (a rule in `regia/agent.asl`) | `regia_holds(Playbook, Director, Target, Rank, Bindings, Until, Seq)` |
+| The next Giving's age | Agent (initial belief `regia_given_seq(0)` in `regia/agent.asl`) | `regia_given_seq(N)` |
 | A Playbook in the Agent's files | Agent (initial beliefs of its Role file) | `regia_playbook(Playbook)` |
 | A Role's members | Director, and a copy in each Agent holding a Giving from that Staging | `regia_cast(Director, Role, Agent)` |
 | Who plays a Playbook Role | Agent (a rule in `regia/agent.asl`) | `regia_plays(Playbook, Role, Agent)` |

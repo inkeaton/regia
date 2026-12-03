@@ -47,7 +47,7 @@ mas banquet {
 
     agent king : roles/Host.asl {
         ag-class:      regia.RegiaAgent
-        temper:        temper(bravery(0.5), sympathy(0)[mood], aggressiveness(0)[mood])
+        temper:        temper(bravery(0), sympathy(0)[mood], aggressiveness(0)[mood])
         strategy:      most_similar
         address:       localhost
         port:          9081
@@ -55,7 +55,7 @@ mas banquet {
 
     agent percival : roles/Guard__Guest.asl {
         ag-class:      regia.RegiaAgent
-        temper:        temper(bravery(0.8), sympathy(0.3)[mood], aggressiveness(0.1)[mood])
+        temper:        temper(bravery(0.6), sympathy(0.3)[mood], aggressiveness(0.1)[mood])
         strategy:      most_similar
         address:       localhost
         port:          9082
@@ -65,7 +65,7 @@ mas banquet {
 
     agent noble_1 : roles/Guest.asl {
         ag-class:      regia.RegiaAgent
-        temper:        temper(bravery(random(0.2, 0.8)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])
+        temper:        temper(bravery(random(-0.6, 0.6)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])
         strategy:      most_similar
         address:       localhost
         port:          9086
@@ -82,7 +82,7 @@ mas banquet {
 - **Then the Root Director**: `regia_director__<plot>` (chapter 31), running its Director file on `regia.DirectorAgent`, with no `address` or `port`: Directors reach the game through the link. It is the only Director in the `.jcm`. Subplot Directors are created at runtime (chapter 31).
 - **Then one entry per starting Agent**, in the port order above, on **`regia.RegiaAgent`**, `regia-jason`'s agent class that extends VEsNA-Pro's (chapter 28). Its file is the Agent's top-level file (below).
 - **User parameters**, all written out:
-  - `temper` only when chapter 14's emission rules call for it: a Playbook the Agent's Roles can be given names a Propensity in a Label or a `SHIFT`. It lists exactly those Propensities, written as chapter 14 says (`m(v)[mood]` for Moods), with the neutral value (0.5 for a Trait, 0 for a Mood) where the kind or the individual Agent gives none, and `random(a, b)` left in for `RANDOM` (below). With no `temper`, VEsNA-Pro leaves the Agent without a Temper. A Mood's value, drawn or not, lies in [-1, 1] and is written as it is, negative or not: the showcase's `aggressiveness(random(-0.4, 0.4))[mood]` (chapter 14, *ASL mapping notes*).
+  - `temper` only when chapter 14's emission rules call for it: a Playbook the Agent's Roles can be given names a Propensity in a Label or a `SHIFT`. It lists exactly those Propensities, written as chapter 14 says (`m(v)[mood]` for Moods), with the neutral value, 0, where the kind or the individual Agent gives none, and `random(a, b)` left in for `RANDOM` (below). With no `temper`, VEsNA-Pro leaves the Agent without a Temper. A value, Trait or Mood, drawn or not, lies in [-1, 1] and is written as it is, negative or not: the showcase's `aggressiveness(random(-0.4, 0.4))[mood]` (chapter 14, *ASL mapping notes*).
   - `strategy`, from the `jason` group (default `most_similar`, chapter 21), exactly when `temper` is written: VEsNA-Pro throws on a `temper` without it.
   - `address` and `port`.
 - **No `goals:` and no `beliefs:`.** What the Infrastructure needs at start is in its own files: initial goals in `regia/agent.asl` and `regia/director.asl`, and the Root Director's `regia_start_cast`, `regia_rank_prefix` and `regia_kind` beliefs in its generated file.
@@ -119,7 +119,7 @@ Role files stay as chapter 28 describes: one per Root Plot Role, including the o
 
 `RANDOM(a, b)` is drawn **once per Agent, when it is created** (chapter 21), never by the Transpiler:
 
-- The `temper` parameter carries the draw unevaluated: `bravery(random(0.2, 0.8))`.
+- The `temper` parameter carries the draw unevaluated: `bravery(random(-0.6, 0.6))`.
 - `regia.RegiaAgent` replaces each `random(a, b)` with a **decimal** draw from [a, b] (chapter 21, whatever the bounds look like) **before** handing the string to VEsNA-Pro's `Temper`, which only reads numbers.
 - The draw uses the random source `regia-jason` seeds with the run's seed (chapter 35), so a behaviour case draws the same values every run.
 - Starting Agents and joiners take the same path. A joiner's `temper` comes from its kind's `regia_kind` belief (below), so it gets its own draw.
@@ -162,10 +162,10 @@ A joiner arrives mid-run as a `regia_join` report (chapter 33), and the Root Dir
 
 ```
 regia_kind(noble, [guest], "roles/Guest.asl",
-           [temper("temper(bravery(random(0.2, 0.8)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])"),
+           [temper("temper(bravery(random(-0.6, 0.6)), sympathy(random(0, 0.8))[mood], aggressiveness(random(-0.4, 0.4))[mood])"),
             strategy(most_similar), address(localhost)]).
 regia_kind(knight, [guest, guard], "roles/Guard__Guest.asl",
-           [temper("temper(bravery(0.8), sympathy(0.3)[mood], aggressiveness(0.1)[mood])"),
+           [temper("temper(bravery(0.6), sympathy(0.3)[mood], aggressiveness(0.1)[mood])"),
             strategy(most_similar), address(localhost)]).
 /* … hothead, servant */
 ```
@@ -186,7 +186,7 @@ regia_kind(knight, [guest, guard], "roles/Guard__Guest.asl",
 The Root Director's file carries one plan per kind and per individual Agent that has setup lines (chapter 21), `regia_instance_setup(kind(hothead), A)` or `regia_instance_setup(agent(percival), A)`, with a catch-all that does nothing. Chapter 30 (*Setup lines of kinds and individual Agents*) holds what the plan sends, and when `regia_begin` runs it.
 
 - **`LIKE` is resolved by the Transpiler.** Each plan holds the lines the kind or Agent ends up with, its bases' lines in `LIKE` order and then its own (chapter 21). Nothing is inherited at runtime.
-- In the showcase, only `hothead` has a plan (`LEARN grudge(percival, 2)`, `banquet.regin:19`). `AGENT percival, LIKE knight` takes `knight`'s lines, which are none.
+- In the showcase, only `hothead` has a plan (`RECORD grudge(percival, 2)`, `banquet.regin:19`). `AGENT percival, LIKE knight` takes `knight`'s lines, which are none.
 - Which plan a starting Agent runs is the `Source` of its `regia_start_cast` entry (chapter 33). A joiner runs its kind's.
 - `Settings` is a list of `key(value)` terms, not fixed arguments, so a new `TARGET jason` key adds an entry instead of changing the belief.
 - This keeps chapter 28's rule: the Infrastructure's state is beliefs, and `regia-jason` keeps none of its own.

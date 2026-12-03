@@ -25,7 +25,7 @@ WHEN saw_pouring(?who):
 ```regia
 ROLE Guard:
     ASSIGN Keeping_watch
-    LEARN on_duty
+    RECORD on_duty
 ```
 
 ```regia
@@ -110,7 +110,7 @@ DURING betting:
         TELL Spectator duel_on
 
     WHEN wagered(?stake), FROM Spectator ?who:
-        LEARN wager(?who, ?stake)
+        RECORD wager(?who, ?stake)
 
     AFTER 20 SECONDS:                    # betting closes
         GIVEN wager(?backer, ?stake), HIGHEST ?stake, RANDOMLY:
@@ -243,7 +243,7 @@ DURING betting:
         TELL Spectator duel_on
 
     WHEN wagered(?stake), FROM Spectator ?who:
-        LEARN wager(?who, ?stake)
+        RECORD wager(?who, ?stake)
 
     AFTER 20 SECONDS:                    # betting closes
         GIVEN wager(?backer, ?stake), HIGHEST ?stake, RANDOMLY:
@@ -271,7 +271,7 @@ DURING PLOT:
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
-WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.8:
+WHEN insulted, FROM peer ?who, SUITS aggressiveness AT 0.8, bravery AT 0.6:
     DO stand_up
     SIGNAL insult_thrown(?who)
 ```

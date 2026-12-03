@@ -1,10 +1,10 @@
 # Actions and time
 
-A Guest at the table has been served the roast. It adds `on_plate(roast)` to what it knows, eats, and forgets the plate again. Learning and forgetting are things an Agent does to itself, so Regia has words for them. Eating is something the game does, so the Agent asks the game to do it with `DO`, and waits until the game says it's done. Everything a Body does is a Statement, and most Statements are Actions:
+A Guest at the table has been served the roast. It adds `on_plate(roast)` to what it knows, eats, and forgets the plate again. Recording and forgetting are things an Agent does to itself, so Regia has words for them. Eating is something the game does, so the Agent asks the game to do it with `DO`, and waits until the game says it's done. Everything a Body does is a Statement, and most Statements are Actions:
 
 | We write | It does | Here or in |
 |---|---|---|
-| `LEARN f`, `FORGET f`, `UPDATE f TO f2` | changes the Agent's own Facts | here |
+| `RECORD f`, `FORGET f`, `FORGET ALL f`, `UPDATE f TO f2` | changes the Agent's own Facts | here |
 | `PURSUE g`, `PURSUE g, WITHOUT WAITING`, `DROP g` | starts or stops a Goal | here, briefly; in full in *Goals and Failure* |
 | `DO a`, `DO a, WITHOUT WAITING` | asks the game, or the Target's own code, to do something | here |
 | `PRINT(e1, e2, …)` | prints, for debugging | here |
@@ -16,7 +16,7 @@ A Guest at the table has been served the roast. It adds `on_plate(roast)` to wha
 
 Only a Custom Action, one the Vocabulary declares with `ACTION`, is written with `DO`. Every other Action is built into Regia and written bare. A Director has the same Actions, except `PURSUE`, `DROP`, `SIGNAL` and `SHIFT` (*Plots and Directors*). This chapter ends with the one Trigger that is about time, `AFTER`, and with the clock that measures every Duration.
 
-## Learning and forgetting
+## Recording and forgetting
 
 [`playbooks/dining.regia`](../showcase/playbooks/dining.regia)
 ```regia
@@ -24,7 +24,7 @@ WHEN served(?dish), FROM waiter:
     GIVEN sated:
         DO push_away(?dish)
     ELSE:
-        LEARN on_plate(?dish)
+        RECORD on_plate(?dish)
 
 WHEN sold_out(?dish), FROM waiter:
     FORGET craves(?dish)
@@ -32,35 +32,46 @@ WHEN sold_out(?dish), FROM waiter:
 
 A dish a Servant brings goes on the plate as a Fact. A dish the kitchen has run out of is crossed off what the Guest craves. Both Statements change only the Guest's own Facts. Nobody else sees the change unless they are told.
 
-- An argument is a Value, an Expression, or a Placeholder that is certainly filled: `LEARN grudge(?who, 1)`, `LEARN purse(RANDOM(5, 20))`. A blank is never allowed. `FORGET on_plate(?)` doesn't mean "forget whatever is on the plate".
-- Learning a Fact the Agent already knows does nothing. Forgetting one it doesn't know does nothing. Neither fails the Plan.
-- `LEARNED` and `FORGOTTEN` fire for these changes as for any other, and only when something changed. A Fact the Agent learned by itself has no Sender, so a `LEARNED` Trigger with any `FROM` doesn't run for it.
-- The name says which Action fits. `LEARN` and `FORGET` take a Fact. With a Goal or a Cue they are an error, whose message names the right Statement.
-- A game Fact (`GAME FACT`, *Vocabulary and files*) is the game's to keep. `FORGET hungry` works, but the game may report the Agent hungry again at its next update. To remember something about a game Fact, a Plan learns a Fact of the Program's own.
+- An argument is a Value, an Expression, or a Placeholder that is certainly filled: `RECORD grudge(?who, 1)`, `RECORD purse(RANDOM(5, 20))`. A blank is never allowed: `FORGET on_plate(?)` is an error whose hint suggests `FORGET ALL` (next section).
+- Recording a Fact the Agent already knows does nothing. Forgetting one it doesn't know does nothing. Neither fails the Plan.
+- `RECORDED` and `FORGOTTEN` fire for these changes as for any other, and only when something changed. A Fact the Agent recorded by itself has no Sender, so a `RECORDED` Trigger with any `FROM` doesn't run for it.
+- The name says which Action fits. `RECORD` and `FORGET` take a Fact. With a Goal or a Cue they are an error, whose message names the right Statement.
+- A game Fact (`GAME FACT`, *Vocabulary and files*) is the game's to keep. `FORGET hungry` works, but the game may report the Agent hungry again at its next update. To remember something about a game Fact, a Plan records a Fact of the Program's own.
 
 **Checks**
 
-- A blank in the argument of `LEARN`, `FORGET` or `UPDATE` → `R08_01-unfilled-action-argument` (for `FORGET`, the hint suggests `FOR EACH`)
-- `LEARN`, `FORGET` or `UPDATE` with a Cue or a Goal → `R08_02-wrong-kind-for-action`
-- `DO LEARN …` → `R08_03-misused-do`
-- `LEARN`, `FORGET` or `UPDATE` on a game Fact → `R08_07-edit-of-game-fact` (warning)
+- A blank in the argument of `RECORD`, `FORGET` or `UPDATE` → `R08_01-unfilled-action-argument` (for `FORGET`, the hint suggests `FORGET ALL`)
+- `RECORD`, `FORGET` or `UPDATE` with a Cue or a Goal → `R08_02-wrong-kind-for-action`
+- `DO RECORD …` → `R08_03-misused-do`
+- `RECORD`, `FORGET` or `UPDATE` on a game Fact → `R08_07-edit-of-game-fact` (warning)
 - A Placeholder in an argument not certainly filled → `R03_04-unfilled-placeholder`, `R03_05-maybe-unfilled-placeholder`
 
 Spec: chapter 08.
 
-### Forgetting everything that matches
-
-A blank can't stand in a `FORGET`, so forgetting every Fact of a kind goes one Match at a time:
+### Forgetting every match
 
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
 WHEN REMOVED:
-    FOR EACH stamina(?left): FORGET stamina(?left)
+    FORGET ALL stamina(?)
 ```
 
-`FOR EACH` takes its Matches once, before the first round, so forgetting inside its Block is safe (*Matching*).
+`FORGET ALL f` forgets every known Fact that matches `f`. When the duel takes `Duelling` away, the duellist forgets whatever stamina it has left, however much that is.
 
-Spec: chapter 08, *Facts*. For `FOR EACH`, chapter 26.
+- The pattern's slots are blanks (`?`, or `?_name` to say what is ignored), certainly-filled Placeholders and Values. `FORGET ALL wager(?who, ?)` in `HonorDuel` forgets one Spectator's wagers, `?who` coming from the Trigger. This is the one place in a Body where a blank is allowed.
+- A named Placeholder that isn't filled is an error whose hint suggests `?`: in `FORGET ALL wager(?who, ?stake)` a new `?stake` would fill nothing the Plan can use.
+- It removes each match whatever its source, the Agent's own, told or the game's, and fires one `FORGOTTEN` per removed Fact, in no specified order. With no match it does nothing, and the Plan doesn't fail.
+- Without a blank it is a plain `FORGET`, and the Transpiler warns.
+- Only `FORGET` takes `ALL`. Any other change to every match, such as dropping every Pursuit of a Goal, is a `FOR EACH` (*Matching*). `FOR EACH stamina(?s): FORGET stamina(?s)` does what `FORGET ALL stamina(?)` does, and stays valid.
+- A Director uses it on its own Facts, as `HonorDuel` does.
+
+**Checks**
+
+- A named Placeholder in the pattern that isn't filled → `R08_10-unfilled-placeholder-in-forget-all` (hint: `?`)
+- `FORGET ALL` with no blank → `R08_11-forget-all-without-blank` (warning; hint: `FORGET f`)
+- `FORGET ALL` on a game Fact → `R08_07-edit-of-game-fact` (warning)
+
+Spec: chapter 08, *Forgetting every match*. For `FOR EACH`, chapter 26.
 
 ## Updating a Fact
 
@@ -76,14 +87,14 @@ WHEN duel_on, FROM DIRECTOR:
         DO cheer
 ```
 
-`UPDATE purse(?gold) TO purse(?gold - ?stake)` replaces one Fact with another of the same name. It is `FORGET purse(?gold)` followed by `LEARN purse(?gold - ?stake)`, written as one Statement.
+`UPDATE purse(?gold) TO purse(?gold - ?stake)` replaces one Fact with another of the same name. It is `FORGET purse(?gold)` followed by `RECORD purse(?gold - ?stake)`, written as one Statement.
 
 - Both sides name the same Fact and differ only in their arguments. `UPDATE purse(?gold) TO wager(…)` is an error.
 - The old Fact must be known. If it isn't, the Plan fails: a change from something that isn't there is a mistake, while a plain `FORGET` of an unknown Fact is not.
-- It fires what the pair would: `FORGOTTEN` for the old Fact, then `LEARNED` for the new one. If both sides are equal, nothing changes and nothing fires.
+- It fires what the pair would: `FORGOTTEN` for the old Fact, then `RECORDED` for the new one. If both sides are equal, nothing changes and nothing fires.
 - `TO` here is a destination, one of the two places where `TO` doesn't introduce a Goal.
 
-The Context usually makes sure the old Fact is there, as `GIVEN purse(?gold)` does above. Where the Fact may or may not exist yet, an `IF` picks between updating and learning:
+The Context usually makes sure the old Fact is there, as `GIVEN purse(?gold)` does above. Where the Fact may or may not exist yet, an `IF` picks between updating and recording:
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
@@ -91,7 +102,7 @@ TO resent(?who):
     IF grudge(?who, ?size):              # fills ?size, for this branch only
         UPDATE grudge(?who, ?size) TO grudge(?who, ?size + 1)
     ELSE:
-        LEARN grudge(?who, 1)
+        RECORD grudge(?who, 1)
 ```
 
 **Checks**
@@ -115,7 +126,7 @@ TO bring(?dish, ?place), FROM patron ?guest:
 
 [`playbooks/dining.regia`](../showcase/playbooks/dining.regia)
 ```regia
-WHEN hungry LEARNED:
+WHEN hungry RECORDED:
     GIVEN NOT sated AND NOT PURSUING have_dinner:
         PURSUE have_dinner, WITHOUT WAITING
 
@@ -131,7 +142,7 @@ A Goal is started and stopped by Actions too. What matters for this chapter is w
 | `PURSUE g, WITHOUT WAITING` | goes on at once; `g` is pursued alongside it |
 | `DROP g` | goes on at once, unless it stopped itself (below) |
 
-The Servant can't walk to the table before the dish is fetched, so `bring` waits on `fetch`. The Guest's `WHEN hungry LEARNED` Plan only starts dinner; it has nothing to wait for. `DROP have_dinner` stops every Pursuit of the Goal at once, whatever its recipe was doing, and the drop spreads to what that recipe was waiting on.
+The Servant can't walk to the table before the dish is fetched, so `bring` waits on `fetch`. The Guest's `WHEN hungry RECORDED` Plan only starts dinner; it has nothing to wait for. `DROP have_dinner` stops every Pursuit of the Goal at once, whatever its recipe was doing, and the drop spreads to what that recipe was waiting on.
 
 - `, WITHOUT WAITING` is a trailing clause, and only `PURSUE` and `DO` take it.
 - `ASK … TO` never waits. Doing something ourselves is sequential, and sending is not (*Messages*).
@@ -215,7 +226,7 @@ Spec: chapter 08, *Custom Actions*. For the game's replies, chapter 37; for the 
 WHEN idle:
     GIVEN NOT poured AND grudge(?mark, ?size), LOWEST ?size:
         DO pour_poison(?mark), WITHOUT WAITING    # we don't stand there while it dissolves
-        LEARN poured
+        RECORD poured
         DO slip_away
 ```
 
@@ -235,7 +246,7 @@ TO poison_cup(?mark):
     DO pour_poison(?mark)
 
 WHEN poison_cup(?) REACHED:
-    LEARN poured
+    RECORD poured
 ```
 
 Spec: chapter 08, *Custom Actions*.
@@ -308,7 +319,7 @@ Spec: chapter 08, *`PRINT`*.
 ```regia
 TO fight, FROM DIRECTOR:
     DO draw_sword
-    LEARN stamina(3)
+    RECORD stamina(3)
     PURSUE strike, WITHOUT WAITING
 
 # One lunge, then the next.
@@ -371,13 +382,13 @@ sequenceDiagram
     D->>S: ASK 1 OF waiter TO bring(roast, seat_3)
     Note over D: WAIT 1 MINUTE, UNTIL on_plate(?)
     S->>W: TELL ?guest served(roast)
-    Note over W: LEARN on_plate(roast)
+    Note over W: RECORD on_plate(roast)
     W-->>D: on_plate(?) now holds
     Note over D: the wait ends, and IF NOT on_plate(?) is false
     D->>D: DO eat(roast)
 ```
 
-The plate is filled by another Plan of the same Guest. That works because `WAIT` pauses only its own Body: `WHEN served` runs during the wait, and its `LEARN` ends it.
+The plate is filled by another Plan of the same Guest. That works because `WAIT` pauses only its own Body: `WHEN served` runs during the wait, and its `RECORD` ends it.
 
 | We write | It waits until |
 |---|---|
@@ -409,7 +420,7 @@ DURING betting:
         TELL Spectator duel_on
 
     WHEN wagered(?stake), FROM Spectator ?who:
-        LEARN wager(?who, ?stake)
+        RECORD wager(?who, ?stake)
 
     AFTER 20 SECONDS:                    # betting closes
         GIVEN wager(?backer, ?stake), HIGHEST ?stake, RANDOMLY:
@@ -461,7 +472,7 @@ Every Duration in this chapter, a `WAIT`, the limit of a `WAIT … UNTIL` and an
 - Each pause and resume writes a `time` entry to the Trace. In a behaviour case time is virtual: the clock jumps to the next wake-up once the run has settled, so a long `WAIT` costs nothing (*The Trace*).
 - The time of day in the story (`is_night`) is an ordinary Fact the game keeps up to date, and has nothing to do with the clock.
 
-So nothing about time fails a Plan except a Duration that isn't a Number. There are no repeating Triggers (`EVERY 10 SECONDS:`) and no timeouts on `PURSUE` or `DO`. A repeating Cue, such as `idle`, is sent by the game. A Body that must not wait too long on a Goal starts it `WITHOUT WAITING`, has the Goal's `REACHED` Plan learn a Fact, and waits for that Fact with `WAIT d, UNTIL`.
+So nothing about time fails a Plan except a Duration that isn't a Number. There are no repeating Triggers (`EVERY 10 SECONDS:`) and no timeouts on `PURSUE` or `DO`. A repeating Cue, such as `idle`, is sent by the game. A Body that must not wait too long on a Goal starts it `WITHOUT WAITING`, has the Goal's `REACHED` Plan record a Fact, and waits for that Fact with `WAIT d, UNTIL`.
 
 Spec: chapter 12, *The clock belongs to the Target* and *Not in 2.0*. For pausing in Jason, chapter 37.
 
@@ -473,11 +484,11 @@ This chapter's Statements fail a Plan in four ways: an `UPDATE` whose old Fact i
 
 ### Messages
 
-`DO` and `PURSUE` hold the Body until the work is done; `TELL`, `ASK` and `SIGNAL` never do. A Guest that asks a Servant for roast and needs it before going on waits for the answer with `WAIT … UNTIL`, on a Fact its own `WHEN served` Plan learns. (*Messages*)
+`DO` and `PURSUE` hold the Body until the work is done; `TELL`, `ASK` and `SIGNAL` never do. A Guest that asks a Servant for roast and needs it before going on waits for the answer with `WAIT … UNTIL`, on a Fact its own `WHEN served` Plan records. (*Messages*)
 
 ### Plots and Directors
 
-A Director learns, forgets and updates its own Facts, does Custom Actions, prints and waits. It has no Goals and sends no Signals. Leaving a Phase stops every Plan of the Phase, waiting or counting, with no Failure, and calls off the Agents' waiting Actions under the Playbooks the Phase gave. An `EXITED` Plan can't `WAIT`. (*Plots and Directors*)
+A Director records, forgets and updates its own Facts, does Custom Actions, prints and waits. It has no Goals and sends no Signals. Leaving a Phase stops every Plan of the Phase, waiting or counting, with no Failure, and calls off the Agents' waiting Actions under the Playbooks the Phase gave. An `EXITED` Plan can't `WAIT`. (*Plots and Directors*)
 
 ### Placeholders and Expressions
 
@@ -485,7 +496,7 @@ Every argument of an Action is an Expression with certainly-filled Placeholders,
 
 ### Randomness
 
-`RANDOM` gives an Action or a Duration a fresh roll each time it runs: `LEARN purse(RANDOM(5, 20))` in a Guest's Role setup, `WAIT RANDOM(1, 3) SECONDS` between lunges. A run's rolls repeat with its seed. (*Randomness*)
+`RANDOM` gives an Action or a Duration a fresh roll each time it runs: `RECORD purse(RANDOM(5, 20))` in a Guest's Role setup, `WAIT RANDOM(1, 3) SECONDS` between lunges. A run's rolls repeat with its seed. (*Randomness*)
 
 ### Matching
 

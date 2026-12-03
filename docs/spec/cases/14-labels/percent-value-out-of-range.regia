@@ -1,0 +1,10 @@
+#! case: a Label value written as a percentage lies between -100% and 100%
+#! rule: R14_04-wrong-label-value
+
+TRAIT bravery
+GAME CUE insult_heard
+ACTION complain, challenge
+
+PLAYBOOK Noble:
+    WHEN insult_heard, SUITS bravery AT -100%: DO complain.
+    WHEN insult_heard, SUITS bravery AT 110%: DO challenge.     #! error R14_04-wrong-label-value

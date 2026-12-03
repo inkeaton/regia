@@ -1,0 +1,11 @@
+#! case: a bound is written with ABOVE or BELOW, never with a comparison sign
+#! rule: R14_14-comparison-in-suits
+
+TRAIT bravery
+GAME CUE challenged
+ACTION flee, fight, bluff
+
+PLAYBOOK Duellist:
+    WHEN challenged, SUITS bravery < -0.2: DO flee.        #! error R14_14-comparison-in-suits
+    WHEN challenged, SUITS bravery >= 0.3: DO fight.       #! error R14_14-comparison-in-suits
+    WHEN challenged, SUITS bravery = 0: DO bluff.          #! error R14_14-comparison-in-suits

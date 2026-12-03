@@ -41,11 +41,13 @@ A Guest who arrives mid-feast gets `NobleSocializing` with the same Mapping as e
 When an Agent joins a Staging:
 
 1. The Plot's **`CAST` setup** runs for it, then its **Role setup** for each Role it joins, in Role declaration order (chapter 16).
-2. The **current Phase's setups** run the same way: `CAST`, then each of those Roles. Then its **kind's setup lines** from Instancing (chapter 21).
-3. The **standing Givings** of those Roles and of `CAST` reach it, in the order they were made. A standing Giving with `EXCEPT` skips it if it is left out (chapter 15).
-4. The Director's **`JOINED`** Triggers fire: `WHEN CAST … JOINED` once, then one per Role it joins, in Role declaration order (below).
+2. Then, **in the order the Staging made them**, so that the joiner ranks the unordered ones by recency as the Role's other members do (chapter 13):
+   - the **current Phase's setups**, the same way: `CAST`, then each of those Roles, placed where the Phase was entered;
+   - its **kind's setup lines** from Instancing (chapter 21), placed where the Staging started;
+   - the **standing Givings** of those Roles and of `CAST`, each where it was last made. A standing Giving with `EXCEPT` skips the joiner if it is left out (chapter 15).
+3. The Director's **`JOINED`** Triggers fire: `WHEN CAST … JOINED` once, then one per Role it joins, in Role declaration order (below).
 
-This mirrors Staging start, where Role setups run before the initial Phase's entry Plans. Step 3 covers the standing Givings made by Plans, with or without `UNTIL EXITED`; a Phase setup's Givings reached the joiner in step 2.
+This mirrors Staging start, where Role setups run before the initial Phase's entry Plans. The standing Givings are those made by Plans, with or without `UNTIL EXITED`. A standing Giving made before the current Phase was entered reaches the joiner before that Phase's setup, as it reached the members; one made after reaches it after. Decided in the ticket *Recency in Jason* (`.scratch/priority-recency/issues/03-recency-in-jason.md`).
 
 ### Subplots
 

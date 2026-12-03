@@ -86,26 +86,26 @@ A **`KIND`** describes an Agent kind: a sort of Agent the game may have many of,
 ```regia
 KIND noble, PLAYS Guest:
     COUNT 3
-    bravery AT RANDOM(0.2, 0.6)
+    bravery AT RANDOM(-0.6, 0.2)
     sympathy AT 0
 
 KIND drunk_noble, LIKE noble, PLAYS Guest, Drunkard:
     COUNT 2
-    bravery AT 0.8
+    bravery AT 0.6
 
 KIND hothead, PLAYS Guest:
     aggressiveness AT RANDOM(0.6, 1)
-    LEARN purse(RANDOM(30, 50))
+    RECORD purse(RANDOM(30, 50))
 
 KIND servant, PLAYS Servant         # only ever spawned by the game
 ```
 
 - **`KIND <kind>[, LIKE <kind>, …][, PLAYS <Role>, …]`** names the kind, the kinds it starts from, and its Roles **in the Root Plot**. Each list ends at the next clause keyword (`LIKE`, `PLAYS`) or at the `:` (chapter 01). Roles joined with `AND` are the retired spelling (`R21_25-retired-and-in-plays`). Every Agent of the kind plays **every** Role the kind ends up with, from the start and when it joins. To mix (5 guests, 2 of them drunk), write two kinds. Instancing makes no random picks. Random casting belongs to the Plot (`n OF`, chapter 15).
 - **`COUNT <n>`** is how many Agents of the kind exist when the Program starts. A whole, non-negative literal. Left out, it means 0: the kind only enters by **joining** (chapter 19). It is the same noun as the Expression `COUNT(…)` (chapter 26), "how many", here of the kind's Agents.
-- **`<propensity> AT <value>`** gives a starting Propensity value (chapter 14), worded like `SUITS … AT`. The value is a literal or `RANDOM(a, b)` with literal bounds, in [0, 1] for a Trait and [-1, 1] for a Mood, drawn **once per Agent** when it is created, so a spawned Agent gets its own draw too. A Propensity roll is **always a decimal**, however its bounds are written: `aggressiveness AT RANDOM(-1, 1)` is any aggressiveness from -1 to 1, not one of three. This is the one place chapter 04's rule for a roll's kind doesn't apply, since a Propensity value is never meant to be whole. Traits and Moods are written the same way.
-- **Setup lines**: `ASSIGN`, `LEARN` and `PURSUE`, under the rules of a Role setup (below, *Setup lines*).
+- **`<propensity> AT <value>`** gives a starting Propensity value (chapter 14), worded like `SUITS … AT`. The value is a literal or `RANDOM(a, b)` with literal bounds, in [-1, 1] (chapter 14), drawn **once per Agent** when it is created, so a spawned Agent gets its own draw too. A Propensity roll is **always a decimal**, however its bounds are written: `aggressiveness AT RANDOM(-1, 1)` is any aggressiveness from -1 to 1, not one of three. This is the one place chapter 04's rule for a roll's kind doesn't apply, since a Propensity value is never meant to be whole. Traits and Moods are written the same way. A value or a bound can be a **percentage** (chapter 04): `bravery AT 30%`, `AT RANDOM(20%, 80%)`. Each bound takes its own `%`; `AT RANDOM(20, 80)%` is `R15_17-misplaced-percent-sign`, since the value here is a literal or a roll, not an Expression.
+- **Setup lines**: `ASSIGN`, `RECORD` and `PURSUE`, under the rules of a Role setup (below, *Setup lines*).
 - The lines of the Body come in any order.
-- A Propensity no line gives is **neutral**: 0.5 for a Trait, 0 for a Mood (chapter 14, ADR 0033). No warning.
+- A Propensity no line gives is **neutral**: 0, for a Trait and a Mood alike (chapter 14, ADRs 0033 and 0054). No warning.
 
 ### Building on other kinds: `LIKE`
 
@@ -137,14 +137,14 @@ An **`AGENT`** declares one individual Agent, named by the writer:
 
 ```regia
 AGENT king, PLAYS Host:
-    LEARN seat(1)
+    RECORD seat(1)
 
 AGENT gawain, LIKE knight:
-    LEARN seat(3)
-    LEARN grudge(percival)
+    RECORD seat(3)
+    RECORD grudge(percival)
 
 AGENT percival, LIKE knight, hothead:
-    LEARN seat(4)
+    RECORD seat(4)
 ```
 
 - **`AGENT <name>[, LIKE <kind>, …][, PLAYS <Role>, …]`** is written and resolved like a `KIND`: the same lines, the same `LIKE`, the same overriding, line by line.
@@ -157,7 +157,7 @@ The starting cast is every individual Agent plus, for each kind, its `COUNT` of 
 
 ### Instancing names
 
-Each individual Agent's name is a **Name inside Instancing**: it may be an argument of the Instancing's setup lines, as in `LEARN grudge(percival)`, and needs no `NAME` declaration (chapter 03). A `.regia` file can't name an individual Agent, since the story can't depend on a cast. A Plan meets `percival` at runtime as an ordinary Name arriving in a Fact.
+Each individual Agent's name is a **Name inside Instancing**: it may be an argument of the Instancing's setup lines, as in `RECORD grudge(percival)`, and needs no `NAME` declaration (chapter 03). A `.regia` file can't name an individual Agent, since the story can't depend on a cast. A Plan meets `percival` at runtime as an ordinary Name arriving in a Fact.
 
 Kind names and Agent names share one namespace, apart from the rest of the Program: a kind `noble` and a Fact `noble` can coexist, a kind `noble` and an Agent `noble` can't.
 
@@ -168,13 +168,13 @@ The Body of a `KIND` or an `AGENT` may hold the three Statements of a Role setup
 | Statement | Gives the Agent |
 |---|---|
 | `ASSIGN <Playbook>[, MAPPING …]` | a Giving of the Playbook in the Root Plot, with no `TO` |
-| `LEARN <fact>` | the Fact |
+| `RECORD <fact>` | the Fact |
 | `PURSUE <goal>` | the Goal, without waiting |
 
 - They follow chapter 16's rules: arguments are Values or Expressions, `RANDOM` included; Expressions are worked out **per Agent**, so a roll is made once per Agent; no Placeholders and no `ME`; a Statement that can't be carried out is skipped with a Trace entry.
 - An `ASSIGN`'s Mappings name Roles of the Root Plot.
-- `LEARN` and `PURSUE` keep their one gloss, "the Agent comes to know" and "the Agent takes on" (chapter 16, *Sender*): the line says what the Agent starts with, and where it is written says who gives it.
-- **Everything Instancing gives is told and asked by the Root Plot's Director**, like a setup, whether or not the Fact is a `GAME FACT`. `WHEN seat LEARNED, FROM DIRECTOR:` fires for it; `FROM GAME` doesn't.
+- `RECORD` and `PURSUE` keep their one gloss, "the Agent comes to know" and "the Agent takes on" (chapter 16, *Sender*): the line says what the Agent starts with, and where it is written says who gives it.
+- **Everything Instancing gives is told and asked by the Root Plot's Director**, like a setup, whether or not the Fact is a `GAME FACT`. `WHEN seat RECORDED, FROM DIRECTOR:` fires for it; `FROM GAME` doesn't.
 - **Order.** When the Root Plot's Staging starts, the Root Plot's setups run for its starting cast as chapter 16 says: `CAST`, the Roles, then the initial Phase's. Then, for each starting Agent, its kind's lines (or, for an individual Agent, its own lines, which already hold what it took through `LIKE`), all before the entry Plans. A kind's lines say more about one Agent than its Role's, and run later.
 - **Joining.** A spawned Agent runs its kind's lines after the setups of chapter 19's step 2, before the standing Givings reach it.
 
@@ -219,7 +219,7 @@ Checks on kinds and individual Agents run only when at least one exists.
 - `R21_04-missing-or-wrong-root` A `.regin` Entry that reaches no `ROOT`, or a `ROOT` naming a Plot that is started as a Subplot.
 - `R21_05-plays-non-root-role` A `PLAYS` Role that isn't a Role of the Root Plot.
 - `R21_06-undeclared-propensity` A Propensity that isn't declared as `TRAIT` or `MOOD`.
-- `R21_07-wrong-propensity-value` A value, or a `RANDOM` bound, that isn't a literal, or lies outside [0, 1] for a Trait or [-1, 1] for a Mood.
+- `R21_07-wrong-propensity-value` A value, or a `RANDOM` bound, that isn't a literal (a decimal or a percentage), or lies outside [-1, 1]. The message keeps the writer's spelling: `110%` lies outside [-100%, 100%].
 - `R21_08-wrong-count-or-seed` A `COUNT` or a `SEED` that isn't a whole, non-negative literal.
 - `R21_09-repeated-kind-or-agent` The same name declared twice in one file, as a kind or an individual Agent.
 - `R21_14-root-plot-with-parameters` A Root Plot with parameters: Instancing has nothing to pass them (chapter 17).
@@ -248,7 +248,7 @@ A setup line that breaks chapter 16's rules gets chapter 16's code (`R16_02-wron
 
 For *The full ASL mapping* to pick up:
 
-- The `.jcm` gets one `agent` entry per starting Agent: individual Agents under their own names, the Agents of a kind named by the Target (`noble_1` …), each with its Role file(s), and, when chapter 14's emission rules call for it, the Propensity values as the user parameter `temper(t(v), …, m(v)[mood], …)`, neutral values filled in. `RANDOM` values are drawn by the infrastructure when the Agent is created, not by the Transpiler, so each run and each joiner draws again.
+- The `.jcm` gets one `agent` entry per starting Agent: individual Agents under their own names, the Agents of a kind named by the Target (`noble_1` …), each with its Role file(s), and, when chapter 14's emission rules call for it, the Propensity values as the user parameter `temper(t(v), …, m(v)[mood], …)`, neutral values filled in and percentages written as decimals. `RANDOM` values are drawn by the infrastructure when the Agent is created, not by the Transpiler, so each run and each joiner draws again.
 - `strategy` from the `jason` group goes into the parameters of every Agent that gets a `temper`, and of no other.
 - The Root Plot's Director starts with the cast: each starting Agent and its Roles. Joining reaches the same Director with the kind's Roles (chapter 19), so the Director needs each kind's Roles, Propensity values and setup lines.
 - The Root Plot's Director runs the setup lines of kinds and individual Agents, as it runs Role setups. `LIKE` is resolved at compile time. A line's `ASSIGN` is a Giving to that one Agent. For Jason, chapter 30 (*Setup lines of kinds and individual Agents*).

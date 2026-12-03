@@ -7,8 +7,8 @@
 | `ROOT RoyalBanquet` | the Plot the story starts from | a `.regin` file, once per Build |
 | `KIND noble, PLAYS Guest:` | a kind of Agent, its Roles in the Root Plot, how many start | a `.regin` file |
 | `AGENT king, PLAYS Host` | one named Agent | a `.regin` file |
-| `bravery AT 0.9` | a starting Propensity value | under a `KIND` or an `AGENT` |
-| `LEARN grudge(percival, 2)` | a setup line: what the Agent starts with | under a `KIND` or an `AGENT` |
+| `bravery AT 0.8` | a starting Propensity value | under a `KIND` or an `AGENT` |
+| `RECORD grudge(percival, 2)` | a setup line: what the Agent starts with | under a `KIND` or an `AGENT` |
 | `SEED 42` | the seed of every run | a `.regin` file |
 | `TARGET jason:` | settings for one Target | a `.regin` file |
 
@@ -81,7 +81,7 @@ Spec: chapter 21, *The Root Plot*. For Subplots, chapter 17.
 ```regia
 KIND noble, PLAYS Guest:
     COUNT 6
-    bravery AT RANDOM(0.2, 0.8)
+    bravery AT RANDOM(-0.6, 0.6)
     sympathy AT RANDOM(0, 0.8)
     aggressiveness AT RANDOM(-0.4, 0.4)
 ```
@@ -122,7 +122,7 @@ Spec: chapter 21, *Agent kinds*. For spawning, chapter 19.
 ```regia
 KIND knight, PLAYS Guest, Guard:
     COUNT 1
-    bravery AT 0.8
+    bravery AT 0.6
     sympathy AT 0.3
     aggressiveness AT 0.1
 ```
@@ -141,27 +141,29 @@ Spec: chapter 21, *Agent kinds*. For the setups, chapter 16.
 ```regia
 KIND noble, PLAYS Guest:
     COUNT 6
-    bravery AT RANDOM(0.2, 0.8)
+    bravery AT RANDOM(-0.6, 0.6)
     sympathy AT RANDOM(0, 0.8)
     aggressiveness AT RANDOM(-0.4, 0.4)
 ```
 
-`<propensity> AT <value>` gives an Agent a starting value for a Trait or a Mood, worded like `SUITS … AT`. Traits and Moods are written the same way. A Trait keeps its value for the whole run; a Mood starts from it and moves with every `SHIFTS` and `SHIFT`.
+`<propensity> AT <value>` gives an Agent a starting value for a Trait or a Mood, worded like `SUITS … AT`. Traits and Moods are written the same way. A Trait keeps its value for the whole run; a Mood starts from it and moves with every `SHIFT`.
 
-- The value is a literal, or `RANDOM(a, b)` with literal bounds. It lies in [0, 1] for a Trait and in [-1, 1] for a Mood: `bravery` is a Trait, `sympathy` and `aggressiveness` are Moods.
+- The value is a literal, or `RANDOM(a, b)` with literal bounds. It lies in [-1, 1], for a Trait and a Mood alike: `bravery` is a Trait, `sympathy` and `aggressiveness` are Moods. A noble's bravery runs from rather timid, -0.6, to rather brave, 0.6.
+- A value or a bound can be a percentage: `bravery AT 30%`, `AT RANDOM(-60%, 60%)`. Each bound takes its own `%`, and the two spellings mix (`RANDOM(-60%, 0.6)`). `AT RANDOM(-60, 60)%` is misplaced: in Instancing a `%` belongs to one value, never to a whole roll.
 - A `RANDOM` value is drawn once for each Agent, when the Agent is created. The six nobles have six temperaments.
 - A Propensity roll is always a decimal, however its bounds are written. `sympathy AT RANDOM(0, 1)` is any sympathy from 0 to 1, not one of two. This is the one place where a roll with whole bounds isn't whole (*Placeholders and Expressions*).
-- A Propensity no line gives is neutral: 0.5 for a Trait, 0 for a Mood. The king and the servants give none, and they are ordinary in every way a Label can measure. There is no warning.
+- A Propensity no line gives is neutral: 0, for a Trait and a Mood alike. The king and the servants give none, and they are ordinary in every way a Label can measure. There is no warning.
 - Agents of one kind differ only through `RANDOM`. There is no line for "the third noble"; an Agent that differs is an individual Agent (below).
 
-The values are what the Labels are measured against. `NobleSocializing` has a Plan for `insulted` with `SUITS aggressiveness AT 0.8, bravery AT 0.8`, and the hotheads are made to fit it.
+The values are what the Labels are measured against. `NobleSocializing` has a Plan for `insulted` with `SUITS aggressiveness AT 0.8, bravery AT 0.6`, and the hotheads are made to fit it.
 
 **Checks**
 
 - A Propensity that isn't declared as `TRAIT` or `MOOD` → `R21_06-undeclared-propensity`
-- A value or a `RANDOM` bound that isn't a literal, or lies outside [0, 1] for a Trait or [-1, 1] for a Mood → `R21_07-wrong-propensity-value`
+- A value or a `RANDOM` bound that isn't a literal or a percentage, or lies outside [-1, 1] → `R21_07-wrong-propensity-value` (the message keeps the writer's spelling: `110%` lies outside [-100%, 100%])
+- A `%` after a whole `RANDOM(…)` → `R15_17-misplaced-percent-sign`
 
-Spec: chapter 21, *Agent kinds*. For Traits, Moods and the neutral value, chapter 14.
+Spec: chapter 21, *Agent kinds*. For Traits, Moods and the neutral value, chapter 14; for percentages, chapter 04. Why one range for both kinds: ADR 0054.
 
 ## Building on other kinds: `LIKE`
 
@@ -169,10 +171,10 @@ Spec: chapter 21, *Agent kinds*. For Traits, Moods and the neutral value, chapte
 ```regia
 KIND hothead, LIKE noble:
     COUNT 2
-    bravery AT 0.9
+    bravery AT 0.8
     sympathy AT -0.4
     aggressiveness AT RANDOM(0.6, 1)
-    LEARN grudge(percival, 2)                # every hothead has a score to settle with Sir Percival
+    RECORD grudge(percival, 2)               # every hothead has a score to settle with Sir Percival
 ```
 
 A hothead is a noble with another temper and an old grudge. `LIKE noble` takes everything `noble` says except its `COUNT`, and the hothead's own lines replace what they write:
@@ -181,13 +183,13 @@ A hothead is a noble with another temper and an old grudge. `LIKE noble` takes e
 |---|---|---|---|
 | `PLAYS` | `Guest` | nothing | `Guest` |
 | `COUNT` | not taken | `2` | 2 |
-| `bravery` | `RANDOM(0.2, 0.8)` | `0.9` | 0.9 |
+| `bravery` | `RANDOM(-0.6, 0.6)` | `0.8` | 0.8 |
 | `sympathy` | `RANDOM(0, 0.8)` | `-0.4` | -0.4 |
 | `aggressiveness` | `RANDOM(-0.4, 0.4)` | `RANDOM(0.6, 1)` | a draw from 0.6 to 1 |
-| setup lines | none | `LEARN grudge(percival, 2)` | the grudge |
+| setup lines | none | `RECORD grudge(percival, 2)` | the grudge |
 
 - A kind may build on several: `KIND hot_knight, LIKE knight, hothead`. The `PLAYS` lists of the bases are joined, and so are their setup lines, in `LIKE` order. A `PLAYS` or a setup line of the kind's own replaces what it took.
-- Two bases that set any other item differently are an error, unless the kind writes that item itself. `hot_knight` takes `bravery AT 0.8` from `knight` and `0.9` from `hothead`, and has to say which it wants.
+- Two bases that set any other item differently are an error, unless the kind writes that item itself. `hot_knight` takes `bravery AT 0.6` from `knight` and `0.8` from `hothead`, and has to say which it wants.
 - A base may build on others in turn, but a kind can't reach itself through `LIKE`.
 - A first declaration needs `PLAYS` or `LIKE`, so that it plays something. `hothead` plays `Guest` through `noble`.
 - `LIKE` is resolved when the Program is built. At runtime there is no trace of it: a hothead is an Agent of kind `hothead`, not also a noble.
@@ -222,12 +224,12 @@ An `AGENT` declares one Agent and gives it a name. It is written like a `KIND`: 
 
 [`banquet.regin`](../showcase/banquet.regin)
 ```regia
-    LEARN grudge(percival, 2)                # every hothead has a score to settle with Sir Percival
+    RECORD grudge(percival, 2)               # every hothead has a score to settle with Sir Percival
 ```
 
 An individual Agent's name can stand as an argument in Instancing's setup lines, with no `NAME` declaration. `grudge(percival, 2)` tells each hothead a Fact whose first slot is the Agent `percival`.
 
-- Only Instancing can write it. A `.regia` file can't name an individual Agent: the same `LEARN grudge(percival, 2)` in `ROLE Guest:` is an undeclared Name, because the story can't depend on a cast. A Plan meets `percival` at runtime, as a Name arriving in a Fact: `GIVEN grudge(?foe, ?size)` in `NobleSocializing` fills `?foe` with him.
+- Only Instancing can write it. A `.regia` file can't name an individual Agent: the same `RECORD grudge(percival, 2)` in `ROLE Guest:` is an undeclared Name, because the story can't depend on a cast. A Plan meets `percival` at runtime, as a Name arriving in a Fact: `GIVEN grudge(?foe, ?size)` in `NobleSocializing` fills `?foe` with him.
 - Kinds and individual Agents share one namespace of their own, apart from the rest of the Program. A kind `noble` and a Fact `noble` can coexist; a kind `noble` and an Agent `noble` can't.
 - On Jason, an individual Agent can't be named like the Agents of a kind (`knight_2`), whatever the kind's `COUNT`.
 
@@ -248,7 +250,7 @@ The Body of a `KIND` or an `AGENT` may hold the three Statements of a Role setup
 | We write | The Agent starts with |
 |---|---|
 | `ASSIGN <Playbook>[, MAPPING …]` | a Giving of the Playbook in the Root Plot, to itself alone |
-| `LEARN <fact>` | the Fact |
+| `RECORD <fact>` | the Fact |
 | `PURSUE <goal>` | the Goal, and nobody waits for it |
 
 They follow the rules of a Role setup (*Plots and Directors*):
@@ -258,7 +260,7 @@ They follow the rules of a Role setup (*Plots and Directors*):
 - `ASSIGN` takes no `TO`. Its Mappings name Roles of the Root Plot.
 - A Statement that can't be carried out is skipped with a Trace entry, and the next one runs.
 
-Everything Instancing gives is told and asked by the Root Plot's Director, as a setup is, whether or not the Fact is a `GAME FACT`. A `WHEN grudge LEARNED, FROM DIRECTOR:` Plan would fire for the hothead's grudge; a `FROM GAME` Plan would not.
+Everything Instancing gives is told and asked by the Root Plot's Director, as a setup is, whether or not the Fact is a `GAME FACT`. A `WHEN grudge RECORDED, FROM DIRECTOR:` Plan would fire for the hothead's grudge; a `FROM GAME` Plan would not.
 
 ### Order
 
@@ -268,7 +270,7 @@ When the Root Plot's Staging starts, its setups run first, for the whole startin
 flowchart LR
     C["CAST:<br/>ASSIGN Courtesy"] --> G["ROLE Guest:<br/>purse, craves, PURSUE take_seat"]
     G --> P["PHASE arrival<br/>(initial; no setup)"]
-    P --> K["KIND hothead<br/>LEARN grudge(percival, 2)"]
+    P --> K["KIND hothead<br/>RECORD grudge(percival, 2)"]
     K --> E["WHEN ENTERED:<br/>DO open_doors"]
 ```
 
@@ -276,7 +278,7 @@ A kind's lines say more about one Agent than its Role's lines do, so they run la
 
 **Checks**
 
-- A Statement other than `ASSIGN`, `LEARN` or `PURSUE` → `R16_02-wrong-statement-in-setup`
+- A Statement other than `ASSIGN`, `RECORD` or `PURSUE` → `R16_02-wrong-statement-in-setup`
 - `TO` on an `ASSIGN`, a counted target or a counted `MAPPING` → `R16_03-misused-to-in-setup`
 - A Placeholder → `R16_04-placeholder-in-setup`
 - `ME` → `R03_09-me-in-plot`
@@ -333,7 +335,7 @@ NO KIND knight
 
 `NO KIND <kind>` removes a kind. It has no Agents at the start and can't be spawned. Kinds and Agents built on it with `LIKE` still take its lines, so `percival` stays a Guest and a Guard with the knight's values: `knight` is kept as a template only. `NO AGENT <name>` removes an individual Agent. An importer further up may declare either again.
 
-Removing Sir Percival breaks the hotheads. Each one still learns `grudge(percival, 2)`, and the build has no `percival`:
+Removing Sir Percival breaks the hotheads. Each one still records `grudge(percival, 2)`, and the build has no `percival`:
 
 ```regia
 # no_percival.regin

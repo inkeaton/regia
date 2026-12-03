@@ -40,7 +40,7 @@ Every language chapter lists its checks in a `## Transpiler checks` section, gro
 
 **Warnings**
 
-- `R13_05-competition-ordered-by-name` A competition ordered only by name.
+- `R13_06-relation-without-shared-trigger` A relation that never matters, because its two sides share no Trigger.
 ```
 
 A chapter may still explain a check in its prose; the section is where the check is listed, numbered and named. It is the only place that gives a code its name, so every code the chapter has ever given has a line there, a retired one included: `` - `R13_04-mixed-suits-trigger-blocks` Retired (ADR 0033): … `` says what took its place.
@@ -105,7 +105,7 @@ On a line of its own, `#!^` points at the line above. Use it where a trailing co
 
 (The codes in these examples are the real ones: chapters 02 and 13.)
 
-Several Diagnostics on one line are written one after another: `#! error R13_01-precedence-cycle, warning R13_05-competition-ordered-by-name`.
+Several Diagnostics on one line are written one after another: `#! error R13_01-precedence-cycle, warning R13_06-relation-without-shared-trigger`.
 
 **Codes in annotations.** `#! error`, `#! warning` and `rule:` write the whole code, and the runner reads its number. A code written without its Code name, or with a name that isn't its number's, is a **case error**: the case itself is wrong, so the runner reports it, matches nothing in it, and the case fails.
 

@@ -1,0 +1,19 @@
+#! case: a retired TIES gets only its own error, not the checks on what it names
+#! rule: R13_13-retired-ties
+
+GAME CUE insult_heard
+ACTION punch
+
+PLAYBOOK Brawling:
+    WHEN insult_heard: DO punch.
+
+PLOT Tavern:
+    ROLE Patron:
+        ASSIGN Brawling.
+    PHASE open INITIAL.
+
+    PRECEDENCE:
+        # Gambling is never given out: in a relation that would be
+        # R13_03-relation-to-absent-item. A TIES isn't a relation.
+        Brawling TIES Gambling.         #! error R13_13-retired-ties
+        Gambling TIES SELF.             #! error R13_13-retired-ties

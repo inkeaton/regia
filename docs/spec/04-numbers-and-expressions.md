@@ -2,7 +2,7 @@
 
 How Regia writes numbers, compares them, calculates with them and rolls random ones, and how a Plan's Body fills a Placeholder with a computed value. Decided in the ticket *Numbers and arithmetic* (`.scratch/regia-2/issues/04-numbers-and-arithmetic.md`). It builds on *Parameters and Placeholders* (`03-parameters-and-placeholders.md`). The choice to fill Placeholders with computed values only in the Body is recorded in `docs/adr/0002-values-are-named-in-the-body.md`; its spelling, `LET ?x BE …`, and `!=` in `docs/adr/0042-let-fills-a-placeholder-and-equals-only-compares.md`.
 
-In the examples, the Context is written as the `IF` directly under the Trigger, as in chapter 03. Chapter 06 (`06-context-and-control-flow.md`) replaces this with `GIVEN`. Changing a Fact in one step is `UPDATE … TO` (chapter 08); the examples spell it out with `FORGET` and `LEARN`.
+In the examples, the Context is written as the `IF` directly under the Trigger, as in chapter 03. Chapter 06 (`06-context-and-control-flow.md`) replaces this with `GIVEN`. Changing a Fact in one step is `UPDATE … TO` (chapter 08); the examples spell it out with `FORGET` and `RECORD`.
 
 ## Numbers
 
@@ -19,6 +19,21 @@ There is **one kind of Number**. Whole numbers and decimals are the same kind, s
 - There are no exponents (`1e3`), digit separators (`1_000`) or other bases (`0xFF`).
 - How precise decimals are is up to each Target. The language only promises that decimals exist.
 
+### Percentages
+
+A **Propensity value** (chapter 14) can also be written as a percentage: `n%` is n/100, so `30%` is `0.3`, `-12.5%` is `-0.125`, `0%` is neutral and `100%` and `-100%` are the two extremes. The two spellings are interchangeable:
+
+```regia
+SHIFT bravery BY 10%        # the same as BY 0.1
+```
+
+- `%` is allowed after a `SUITS` value, a `SHIFT` amount, and a starting value or `RANDOM` bound in Instancing (chapters 14 and 21), and before `OF`, where it writes the share of a count (`50% OF Guest`, chapter 15). Anywhere else it is `R15_17-misplaced-percent-sign`: `50%` is never a Value of its own (`LET ?x BE 50%`, `WEIGHT 30%`).
+- `%` follows the **whole** value it applies to: `BY ?x%`, `BY (?n * 2)%`, `BY -10%`. A `%` inside an Expression (`BY ?x * 10%`) is misplaced.
+- Decimals are allowed (`12.5%`), and so is a space before the `%`; the spec and the tools write none.
+- Targets and the Trace always get the decimal (`10%` is `0.1`). The Visual Editor and any formatter keep the spelling the writer chose.
+
+Decided in the ticket *Percentages for Propensity values* (`.scratch/syntax-amendments/issues/07-percentages.md`), on the premise that every Propensity lies in [-1, 1] (ADR 0054).
+
 ## Expressions
 
 An **Expression** is something that works out to a Value: a Value, a filled Placeholder, `RANDOM(…)`, `COUNT(…)` (the number of matches of a condition, chapter 26), or any of these combined with operators.
@@ -33,7 +48,9 @@ An **Expression** is something that works out to a Value: a Value, a filled Plac
 | `/` | divide; the result is always a decimal when it doesn't come out whole (`7 / 2` is `3.5`) |
 | `( … )` | group |
 
-`*` and `/` bind tighter than `+` and `-`, as in school math. There is no remainder or whole-number division, and `%` is never a remainder: it writes the share of a count, `50% OF Guest` (chapter 15, ADR 0045). A remainder, if Regia ever needs one, will be a word. Arithmetic works only on Numbers; there is no `+` for joining strings (`PRINT` joins its arguments with spaces, chapter 08).
+There is **no unary `+`**: a `+` where a Value starts (`LET ?x BE +3`, `SHIFT bravery BY +10%`) is `R04_09-unary-plus` (hint: drop the `+`, as in `10%`). A Number without a sign is positive.
+
+`*` and `/` bind tighter than `+` and `-`, as in school math. There is no remainder or whole-number division, and `%` is never a remainder: it is the everyday percent sign, n/100, written for the share of a count (`50% OF Guest`, chapter 15, ADR 0045) or for a Propensity value (*Percentages*, above). A remainder, if Regia ever needs one, will be a word. Arithmetic works only on Numbers; there is no `+` for joining strings (`PRINT` joins its arguments with spaces, chapter 08).
 
 Spaces around operators are optional: `?h-10` and `?h - 10` are the same, since names never contain `-`.
 
@@ -79,7 +96,7 @@ Every `RANDOM(…)` is a fresh roll. To use the same roll twice, fill a Placehol
 
 | Place | Expressions? |
 |---|---|
-| Body argument slots: `LEARN health(?h - 10)` | yes |
+| Body argument slots: `RECORD health(?h - 10)` | yes |
 | After `BE` in a `LET` Statement: `LET ?dmg BE RANDOM(1, 6)` | yes |
 | Either side of a comparison in a Context: `?a + ?b > 10` | yes |
 | Trigger slots: `WHEN damaged(?n + 1)` | **no**: a Trigger matches what arrived, with Values and Placeholders only |
@@ -112,7 +129,7 @@ WHEN hit:
     IF health(?h):
         LET ?dmg BE RANDOM(1, 6)
         FORGET health(?h)
-        LEARN health(?h - ?dmg)
+        RECORD health(?h - ?dmg)
         PRINT("Ouch! Lost", ?dmg)       # the same roll
 ```
 
@@ -132,7 +149,7 @@ WHEN gift_received(?giver):
         ELSE:
             LET ?gain BE 1
         FORGET trust(?giver, ?t)
-        LEARN trust(?giver, ?t + ?gain)    # every branch filled ?gain
+        RECORD trust(?giver, ?t + ?gain)    # every branch filled ?gain
 ```
 
 A value that has to last beyond one Plan run is stored as a Fact and read back by matching:
@@ -140,14 +157,14 @@ A value that has to last beyond one Plan run is stored as a Fact and read back b
 ```regia
 WHEN banquet_starts:
     LET ?luck BE RANDOM(1, 10)
-    LEARN luck(?luck)
+    RECORD luck(?luck)
 
 WHEN dice_game_offered:
     IF luck(?l) AND ?l > 7:
         DO accept_game
 ```
 
-An Expression that's used only once doesn't need a `LET`: `LEARN score(?m + ?t)`.
+An Expression that's used only once doesn't need a `LET`: `RECORD score(?m + ?t)`.
 
 ## When a Number isn't a Number
 
@@ -170,6 +187,7 @@ Parameters are untyped (chapter 03), so a slot can hold a name where a Number wa
 - `R04_06-arithmetic-on-non-number` Arithmetic, or `<` `>` `<=` `>=`, on something the source shows isn't a Number (`host + 1`, `"hi" < 3`).
 - `R04_07-retired-equals-statement` The retired spelling `?x = e` as a Body Statement (hint: `LET ?x BE e`).
 - `R04_08-let-in-condition` `LET` in a Context or an `IF` condition.
+- `R04_09-unary-plus` A `+` where a Value starts, such as `+3` or `BY +10%` (hint: drop the `+`: `10%`).
 
 ## Trace entries
 
@@ -185,7 +203,7 @@ Every keyword is listed in chapter 01, *Reserved words* (`01-statements-and-bloc
 
 ## Regia 1.5
 
-All of this chapter is in 1.5 (ADR 0025).
+All of this chapter is in 1.5 (ADR 0025), percentages for Propensity values and `R04_09-unary-plus` included.
 
 Decided in the ticket *The Regia 1.5 cut* (`.scratch/regia-revision/issues/22-the-1-5-cut.md`).
 

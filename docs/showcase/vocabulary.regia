@@ -14,7 +14,7 @@ NAME roast, pie, bread
 
 #@desc: The seat the game has laid for this Agent. Servants and Guards have none.
 GAME FACT hall.seating.seat AS seat(place)
-#@desc: Kept up to date by the game: learned as the evening goes on, forgotten after enough food.
+#@desc: Kept up to date by the game: recorded as the evening goes on, forgotten after enough food.
 GAME FACT hall.needs.hungry AS hungry
 #@desc: What the kitchen still has. The game forgets a dish when the last one is taken.
 GAME FACT in_stock(dish)

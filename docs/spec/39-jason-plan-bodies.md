@@ -77,8 +77,9 @@ Every `?` in these templates becomes a fresh generated variable, so that Matches
 
 ## Basic Actions on Facts
 
-- `LEARN f` maps to `+f`. `regia.RegiaAgent.brf` gives a Fact already known from any source no event (*A told Fact*, below), so `LEARNED` Plans don't run, and no guard is written.
+- `RECORD f` maps to `+f`. `regia.RegiaAgent.brf` gives a Fact already known from any source no event (*A told Fact*, below), so `RECORDED` Plans don't run, and no guard is written.
 - `FORGET f` maps to `.abolish(f)`. A plain `-f` would remove only the `source(self)` annotation, and a Fact told by others or reported by the game would stay. `.abolish` removes the belief with every source, and raises one `-f` event, so `FORGOTTEN` fires once (*A told Fact*, below). When `f` isn't known it removes nothing and raises nothing, so no guard is written.
+- `FORGET ALL f` maps to `.abolish(f)` too, each blank becoming a fresh variable (`FORGET ALL wager(?who, ?)` → `.abolish(wager(Who, _))`). Jason's `Agent.abolish` removes every non-rule belief that unifies with the pattern, through `delBel`, so each removed Fact raises its own `-f` and `FORGOTTEN` fires once per Fact. No snapshot rule is needed. The Trace's one `fact` entry per removed Fact (chapter 35) needs the list first: `.findall(wager(Who, A), wager(Who, A), L); .abolish(wager(Who, _)); for (.member(F, L)) { regia.trace(fact, …) }`, with a generated variable for each blank.
 - `UPDATE f TO f2` maps to `!regia_update(f, f2)`, an Infrastructure plan of `regia/agent.asl`. When `f` isn't known it writes `T08_01-update-of-unknown-fact` and fails with `regia_because(Seq)` (chapter 40, *The cause entry*). Otherwise it does `.abolish(f); +f2`. It is not `-+`, which matches any arguments. When `f` equals `f2`, it does nothing.
 - `PRINT(a, b)` maps to `.print(a, " ", b)`.
 - `PASS` maps to `true`, or to nothing when the Body has other Statements.
@@ -122,7 +123,7 @@ Every `?` in these templates becomes a fresh generated variable, so that Matches
 
   ```
   regia_audience(P, R, L)  :- .my_name(Me) & .setof(A, regia_plays(P, R, A) & A \== Me, L).
-  regia_directors(P, L)    :- .setof(D, regia_holds(P, D, _, _, _, _), L).
+  regia_directors(P, L)    :- .setof(D, regia_holds(P, D, _, _, _, _, _), L).
   ```
 
   From `courtesy.regia:13`, `TELL host greeting` is:
@@ -143,7 +144,7 @@ Every `?` in these templates becomes a fresh generated variable, so that Matches
 
 ### Who sent it
 
-A Trigger's Sender is the trigger's `source(S)` annotation. A told Cue or Fact carries the sending Agent's or Director's name, a game item `percept`, and the Agent's own `LEARN` `self`.
+A Trigger's Sender is the trigger's `source(S)` annotation. A told Cue or Fact carries the sending Agent's or Director's name, a game item `percept`, and the Agent's own `RECORD` `self`.
 
 | Trigger | Plan |
 | --- | --- |
@@ -157,18 +158,18 @@ The three are rules of `regia/agent.asl`, one definition each:
 ```
 regia_from_agent(S)       :- S \== percept & S \== self.
 regia_from_role(P, R, S)  :- regia_plays(P, R, S).
-regia_from_director(P, S) :- regia_holds(P, S, _, _, _, _).
+regia_from_director(P, S) :- regia_holds(P, S, _, _, _, _, _).
 ```
 
-`regia_from_role` needs no test for `percept` or `self`, since a cast lists only Agents' names. `FROM GAME` and `FROM ME`, which are later than 1.5, would be rules `regia_from_game(S)` and `regia_from_me(S)`, testing `S == percept` and `S == self`. The same tests serve `LEARNED, FROM …` on a told Fact (below) and a Goal's `TO …, FROM …`.
+`regia_from_role` needs no test for `percept` or `self`, since a cast lists only Agents' names. `FROM GAME` and `FROM ME`, which are later than 1.5, would be rules `regia_from_game(S)` and `regia_from_me(S)`, testing `S == percept` and `S == self`. The same tests serve `RECORDED, FROM …` on a told Fact (below) and a Goal's `TO …, FROM …`.
 
 ### A told Fact
 
-**A Fact raises `+f` only when the Agent didn't know it**, from any source. Chapter 07 needs this for `LEARNED`, and Jason doesn't give it: a Fact told again by a new teller raises `+f[source(new)]` again (research note, question 1).
+**A Fact raises `+f` only when the Agent didn't know it**, from any source. Chapter 07 needs this for `RECORDED`, and Jason doesn't give it: a Fact told again by a new teller raises `+f[source(new)]` again (research note, question 1).
 
-- **It is decided when the message arrives.** `regia.RegiaAgent` overrides `brf`. When the belief to add is already held, from a teller, from the game or from the Agent's own `LEARN`, it adds the new source to the belief and raises **no event**. Otherwise it adds the belief and raises `+f[source(S)]` as usual.
-- Why not a Context test (`f[source(O)] & O \== S`): the belief base is updated before the plan's context is tested. When two Agents tell the same Fact before either plan runs, both contexts see two sources, and `LEARNED` would never fire.
-- So the Sender of a `LEARNED` Trigger is the Fact's **first teller**, and `LEARNED, FROM ?who`, `FROM peer` and `FROM DIRECTOR` test that Sender like any other. A Fact already known fires nothing, whoever tells it. When the Director tells `on_duty` to a knight who already holds it (`royal_banquet.regia:128`), `WHEN on_duty LEARNED, FROM DIRECTOR:` doesn't run and the knight doesn't salute.
+- **It is decided when the message arrives.** `regia.RegiaAgent` overrides `brf`. When the belief to add is already held, from a teller, from the game or from the Agent's own `RECORD`, it adds the new source to the belief and raises **no event**. Otherwise it adds the belief and raises `+f[source(S)]` as usual.
+- Why not a Context test (`f[source(O)] & O \== S`): the belief base is updated before the plan's context is tested. When two Agents tell the same Fact before either plan runs, both contexts see two sources, and `RECORDED` would never fire.
+- So the Sender of a `RECORDED` Trigger is the Fact's **first teller**, and `RECORDED, FROM ?who`, `FROM peer` and `FROM DIRECTOR` test that Sender like any other. A Fact already known fires nothing, whoever tells it. When the Director tells `on_duty` to a knight who already holds it (`royal_banquet.regia:128`), `WHEN on_duty RECORDED, FROM DIRECTOR:` doesn't run and the knight doesn't salute.
 - **A Fact goes with all its sources.** `FORGET` and `UPDATE` use `.abolish` (*Basic Actions on Facts*, above). A game report removing a Fact removes it whatever its sources (chapter 30): a told Fact is the Agent's own Fact, and nothing remembers who told it (chapter 07). Messages only add (chapter 07), so these are the only ways a Fact goes, and each raises one `-f`. `FORGOTTEN` fires once.
 - The sources stay underneath, which leaves room for `TOLD` (chapter 07).
 

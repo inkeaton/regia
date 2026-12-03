@@ -165,7 +165,7 @@ PLAYBOOK Dining:
 - `ASSIGNED` fires when the Agent goes from holding **no** giving of the Playbook to holding one. `REMOVED` fires when its **last** giving goes. A second giving while one is held fires nothing, and neither does losing one of two: a giving has no identity a Plan could read (*Not in 2.0*).
 - `REMOVED` fires whatever took the last giving: a `REMOVE`, a Phase left, a Staging ending. It does not fire when the Agent leaves the Program: its Plans stop with it (chapter 19).
 - A Playbook taken and given again by one `ENTER` (both Phases give it, or the Phase is re-entered) fires `REMOVED`, then `ASSIGNED`.
-- They are worded like the Statement that causes them, as `LEARN` and `LEARNED` are. `GIVEN` is the Context's word (chapter 06).
+- They are worded like the Statement that causes them, as `RECORD` and `RECORDED` are. `GIVEN` is the Context's word (chapter 06).
 - They take no `FROM`, no `BY` and no Placeholder. They are **Playbook Trigger kinds only**: a Director does the giving and doesn't need to hear of it.
 - One Plan each per Playbook is the usual case. Several follow chapter 13 like any Trigger.
 
@@ -232,7 +232,7 @@ ASSIGN Brawling TO 2 OF Guest, MAPPING 1 OF Guest AS rival
 ```
 
 - Counts and fractions are allowed in the target of `ASSIGN … TO`, on the giver's side of `MAPPING`, and on a Role recipient (below). They are an error on `REMOVE`, after `PLAYS`, after `EXCEPT`, and on `EVERYONE`. A quantity on `FROM` or `BY` is a Quota, with its own rules (chapter 18).
-- `%` follows the Expression it applies to, and is followed by `OF`: `50% OF Guest`, `?share% OF Guest`, `(?n * 10)% OF Guest`. A space before it is allowed, as around an operator; the spec and the tools write none. It is the share of a count and nothing else: Regia has one Number kind (chapter 04), so `50%` is never a Value (`LET ?x BE 50%`, `WEIGHT 30%`), and `0.5 OF Guest` is a count, never "half". A `%` anywhere but before `OF` is `R15_17-misplaced-percent-sign`.
+- `%` follows the Expression it applies to, and is followed by `OF`: `50% OF Guest`, `?share% OF Guest`, `(?n * 10)% OF Guest`. A space before it is allowed, as around an operator; the spec and the tools write none. Here it is the share of a count: Regia has one Number kind (chapter 04), so `50%` is never a Value (`LET ?x BE 50%`, `WEIGHT 30%`), and `0.5 OF Guest` is a count, never "half". The only other place for `%` is after a Propensity value (`SHIFT bravery BY 10%`, chapters 04 and 14). A `%` anywhere else is `R15_17-misplaced-percent-sign`.
 - `%` is a percentage, never a remainder, which Regia doesn't have (chapter 04, ADR 0045). It replaced the unit word `PERCENT`, which is `R15_16-retired-percent`.
 - The Expression follows chapter 04: Values, filled Placeholders, `RANDOM`, arithmetic.
 
@@ -345,7 +345,7 @@ PLOT HonorDuel:
 - **The Agent itself is not left out.** A recipient leaves the sender out because nobody tells themselves; a test says who plays the Role, and that may be the Agent running the Plan. `ME PLAYS host` depends on it. A Plan that wants someone else adds `AND ?o != ME`.
 - **With several Matches** the condition follows chapter 26 like any other: one Match by default, a Pick (`, RANDOMLY`), every one with `FOR EACH`, their number with `COUNT(? PLAYS Guest)`.
 - `NOT`, `AND` and `OR` treat it as they treat a Fact (chapters 03, 06): under `NOT` the Placeholder must already be filled.
-- **It is a condition only.** There is no Trigger on it (`WHEN ?x PLAYS host LEARNED:` is an error). A Director hears of cast changes with `JOINED`, `LEFT` and `EMPTIED` (chapter 19); a Playbook doesn't hear of them in 2.0.
+- **It is a condition only.** There is no Trigger on it (`WHEN ?x PLAYS host RECORDED:` is an error). A Director hears of cast changes with `JOINED`, `LEFT` and `EMPTIED` (chapter 19); a Playbook doesn't hear of them in 2.0.
 - It is not allowed in a Role setup, which has no conditions (chapter 16).
 - `PLAYS` is the word Instancing already uses for the same relation (`KIND noble, PLAYS Guest`, chapter 21).
 
@@ -372,7 +372,7 @@ A Role is still not a Value: `hates(host)` stays an error (`R03_03-role-as-value
 - `R15_14-retired-mapping-to` The retired `MAPPING a TO b` (hint: `MAPPING a AS b`).
 - `R15_15-retired-unassign` The retired `UNASSIGN` or `UNASSIGNED` (hint: `REMOVE`, `REMOVED`).
 - `R15_16-retired-percent` The retired `n PERCENT OF Role` (hint: `n% OF Role`).
-- `R15_17-misplaced-percent-sign` A `%` that isn't directly before `OF` (hint: a share is written `n% OF Role`; Regia has no remainder, and Weights are relative).
+- `R15_17-misplaced-percent-sign` A `%` that is neither directly before `OF` nor directly after a whole Propensity value (hint: a share is written `n% OF Role`, a Propensity value `SHIFT m BY n%` or `AT n%`; Regia has no remainder, and Weights are relative).
 
 `R15_05-mapping-from-placeholder` (`MAPPING ?who AS …`) is no longer given: chapter 20 allows it. `R15_01-role-name-as-value` (a Role name used as a Value) is retired into `R03_03-role-as-value` (chapter 03, ADR 0048).
 

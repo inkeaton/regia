@@ -65,7 +65,7 @@ A whole program on one line (as in primer ch.1) is valid. Any trailing `;` at th
 Styles mix freely. Here a Trigger's body is indented, its first `GIVEN` is an Inline block, and its second holds two Statements on one line:
 
 ```regia
-WHEN hit, FROM opponent, SHIFTS aggressiveness BY 0.1:
+WHEN hit, FROM opponent:
     GIVEN stamina(?now) AND ?now > 1: UPDATE stamina(?now) TO stamina(?now - 1)
     GIVEN stamina(?now):
         FORGET stamina(?now). DO drop_sword
@@ -130,9 +130,9 @@ A physical line continues onto the next one, forming one logical line, when:
 Continuation lines must be indented further than the logical line's first line. A line that isn't is an error (`R01_05-continuation-not-indented`) and starts a new logical line, with any open `(` forgotten, so a missing `)` or a stray `,` never swallows the rest of the file. What the broken line lacks, such as its `)`, is not reported too. Physical lines are joined into logical lines before any of the rules above apply, so an Inline block can continue this way too.
 
 ```regia
-WHEN hates(?h) LEARNED, FROM ?teller,
-        SUITS sympathy AT -0.5, bravery AT 0.8,
-        SHIFTS aggressiveness BY 0.2:
+WHEN hates(?h) RECORDED, FROM ?teller,
+        SUITS sympathy AT -0.5,
+        bravery AT 0.8:
     ...
 ```
 
@@ -150,7 +150,7 @@ Names are ASCII so that they are legal in a Target (Jason only lowercases the fi
 
 ## Parsing never depends on declarations
 
-Every construct can be parsed from its tokens alone, without knowing what any name is declared as or in which file. Keywords carry the shape (`DO`, `LEARN`, `PURSUE`, …), and names are only names. This is what lets each file be parsed on its own and its imports be found before any name is resolved (chapter 23). A syntax that would need to know a name's kind to be parsed is rejected.
+Every construct can be parsed from its tokens alone, without knowing what any name is declared as or in which file. Keywords carry the shape (`DO`, `RECORD`, `PURSUE`, …), and names are only names. This is what lets each file be parsed on its own and its imports be found before any name is resolved (chapter 23). A syntax that would need to know a name's kind to be parsed is rejected.
 
 ## The principles of the syntax
 
@@ -163,12 +163,12 @@ A keyword or symbol may appear in several constructs only if a reader who knows 
 - **One sense.** A single one-line gloss covers every use ("`FROM` introduces where something comes from or leaves": the Sender in `, FROM Guest ?who`, the holders in `REMOVE P FROM Guest ?who`). Two glosses mean two meanings, even if English allows both: `TO` before a Goal (`TO g:`, `ASK x TO g`) and `TO` before a destination are two words.
 - **The exceptions** are closed, and no other construct may cite them as a precedent:
   - `TO` as a destination in `ASSIGN P TO Role` and `UPDATE f TO f2`. Everywhere else `TO` introduces a Goal. The two Statements keep the English idiom ("assign X to Y", "update X to Y") because no other word reads as well (ADR 0043).
-  - `BY` as an amount in `SHIFT m BY n` and the Label `SHIFTS m BY n` (chapter 14). Everywhere else `BY` names who did it: `WHEN EXITED, BY PARENT:` (chapter 20), and in 2.0 whose Pursuit ended (`, BY waiter ?s`, chapter 05). "Shift by 0.1" is the idiom, and nothing else read as well (ADR 0044).
+  - `BY` as an amount in `SHIFT m BY n` (chapter 14). Everywhere else `BY` names who did it: `WHEN EXITED, BY PARENT:` (chapter 20), and in 2.0 whose Pursuit ended (`, BY waiter ?s`, chapter 05). "Shift by 0.1" is the idiom, and nothing else read as well (ADR 0044).
   - `RANDOMLY` in two jobs: the head of a Random choice (`RANDOMLY:`, chapter 09) and the Pick clause `, RANDOMLY` (chapter 26). The sense is the same, "chosen by chance", among Options or among Matches (ADR 0044).
 - **One job.** The word does the same structural job in every use: always the head keyword of a construct, always a connector that introduces a complement, or always an operator. What it introduces may be of different kinds: a Role, a Phase and a Fact can all be "where something ends up".
 - **A noun naming a kind of thing** passes on its sense alone, when every use refers to that kind of thing, whether it heads a declaration or names one (`PLOT Dinner:`, `DURING PLOT:`, `END PLOT`; `PARENT`).
-- **Fixed phrases** (`ELSE IF`, `WITHOUT WAITING`) get no exemption: each word in them still fits its own gloss. That is why the idiom `AT RANDOM` was retired: `AT` introduces a level (`SUITS p AT n`).
-- **A symbol that keeps its usual programming meaning** passes even with several jobs: `( )` for calls, grouping and arguments, `"…"` for any string literal (a String or an `IMPORT` path), `-` for minus and a number's sign. The test applies to the symbols Regia gives meanings of its own: `,`, `.`, `:`, `;`, `=`, `%`. `%` is the everyday percent sign, written only before `OF` (`50% OF Guest`, chapter 15), and never the programmer's remainder (ADR 0045). Text inside a comment (the `:` of a doc comment) isn't code and isn't tested.
+- **Fixed phrases** (`ELSE IF`, `WITHOUT WAITING`) get no exemption: each word in them still fits its own gloss. That is why the idiom `AT RANDOM` was retired: `AT` introduces a level (`SUITS p AT n`). `ABOVE` and `BELOW` introduce the two sides of a level (`SUITS p BELOW n`), a fit and never a test: a test is a comparison sign (chapter 04).
+- **A symbol that keeps its usual programming meaning** passes even with several jobs: `( )` for calls, grouping and arguments, `"…"` for any string literal (a String or an `IMPORT` path), `-` for minus and a number's sign. The test applies to the symbols Regia gives meanings of its own: `,`, `.`, `:`, `;`, `=`, `%`. `%` is the everyday percent sign, n/100, written only before `OF` (`50% OF Guest`, chapter 15) or after a Propensity value (`SHIFT bravery BY 10%`, chapter 04), and never the programmer's remainder (ADR 0045). Text inside a comment (the `:` of a doc comment) isn't code and isn't tested.
 
 ### Clauses and the comma
 
@@ -216,18 +216,18 @@ Every empty Block follows this one rule, an Option of a Random choice included.
 
 Every keyword of the language, in one list. All of them are reserved (*Keywords*, above), and a chapter that uses one points here. A word is listed once, under its first family; the chapter in brackets is the one that specifies it.
 
-- **Structure:** `IMPORT`, `AS` (10, and `MAPPING … AS`, 15), `PLAYBOOK`, `PLOT`, `ROLE`, `CAST` (15), `PHASE`, `INITIAL`, `DURING` (16, 20), `PRECEDENCE`, `OVER`, `TIES`, `ON`, `SELF`, `PARENT` (13; `PARENT` also in `EXITED, BY PARENT`, 20).
+- **Structure:** `IMPORT`, `AS` (10, and `MAPPING … AS`, 15), `PLAYBOOK`, `PLOT`, `ROLE`, `CAST` (15), `PHASE`, `INITIAL`, `DURING` (16, 20), `PRECEDENCE`, `OVER`, `ON`, `SELF` (13), `PARENT` (in `EXITED, BY PARENT`, 20; retired in `PRECEDENCE`, 13).
 - **Vocabulary:** `FACT`, `CUE`, `GOAL`, `ACTION` (05), `NAME` (03), `GAME` (10, and `FROM GAME`, 05), `TRAIT`, `MOOD` (14).
 - **Plan headers:** `WHEN`, `TO` (05; also the two closed exceptions `ASSIGN … TO` and `UPDATE … TO`), `AFTER` (12), `GIVEN`, `ELSE` (06).
-- **Trigger kind words:** `LEARNED`, `FORGOTTEN`, `REACHED`, `DROPPED`, `FAILED`, `ENDED` (05, 11), `FINISHED` (17), `ENTERED`, `EXITED` (20), `ASSIGNED`, `REMOVED` (15), `JOINED`, `LEFT`, `EMPTIED` (19). Reserved for later and not yet usable (`R07_06-reserved-kind-word`): `TOLD`, `AGREED`, `REFUSED` (07).
-- **Clauses and complements:** `FROM`, `BY` (05; `BY` also the amount of `SHIFT`, 14), `WITH` (11, 17), `WITHOUT`, `WAITING` (08), `UNTIL` (12, and `UNTIL EXITED`, 15), `SUITS`, `SHIFTS`, `AT` (14), `WEIGHT` (09, 26), `HIGHEST`, `LOWEST` (26), `MAPPING`, `EXCEPT`, `OF` (15), `ALL` (18).
+- **Trigger kind words:** `RECORDED`, `FORGOTTEN`, `REACHED`, `DROPPED`, `FAILED`, `ENDED` (05, 11), `FINISHED` (17), `ENTERED`, `EXITED` (20), `ASSIGNED`, `REMOVED` (15), `JOINED`, `LEFT`, `EMPTIED` (19). Reserved for later and not yet usable (`R07_06-reserved-kind-word`): `TOLD`, `AGREED`, `REFUSED` (07).
+- **Clauses and complements:** `FROM`, `BY` (05; `BY` also the amount of `SHIFT`, 14), `WITH` (11, 17), `WITHOUT`, `WAITING` (08), `UNTIL` (12, and `UNTIL EXITED`, 15), `SUITS`, `AT`, `ABOVE`, `BELOW` (14), `WEIGHT` (09, 26), `HIGHEST`, `LOWEST` (26), `MAPPING`, `EXCEPT`, `OF` (15), `ALL` (18; also `FORGET ALL`, 08).
 - **Values and units:** `ME` (03), `DIRECTOR` (05), `EVERYONE` (07), `SECOND`, `SECONDS`, `MINUTE`, `MINUTES` (12), `RANDOM` (04, only the function `RANDOM(a, b)`), `COUNT` (26, and the Instancing line `COUNT n`, 21).
 - **Conditions:** `NOT`, `AND`, `OR` (06; `OR` also in `FROM a OR b`, 05), `PURSUING` (06), `IN` (20), `RUNNING` (17), `PLAYS` (15, and Instancing, 21), `SENT` (18).
-- **Agent Statements:** `DO`, `LEARN`, `FORGET`, `UPDATE`, `PURSUE`, `DROP`, `PRINT`, `WAIT` (08), `TELL`, `ASK`, `SIGNAL` (07), `FAIL` (11), `SHIFT` (14), `LET`, `BE` (04), `PASS` (this chapter). Reserved for later (`R07_06-reserved-kind-word`): `REFUSE` (07).
+- **Agent Statements:** `DO`, `RECORD`, `FORGET`, `UPDATE`, `PURSUE`, `DROP`, `PRINT`, `WAIT` (08), `TELL`, `ASK`, `SIGNAL` (07), `FAIL` (11), `SHIFT` (14), `LET`, `BE` (04), `PASS` (this chapter). Reserved for later (`R07_06-reserved-kind-word`): `REFUSE` (07).
 - **Control flow:** `IF` (06), `RANDOMLY`, `OPTION` (09; `RANDOMLY` also the Pick `, RANDOMLY`, 26), `FOR`, `EACH` (26).
 - **Director Statements:** `ASSIGN`, `REMOVE` (15), `START`, `SUBPLOT`, `END` (17), `ENTER` (20).
 - **Instancing (`.regin`, chapter 21):** `ROOT`, `KIND`, `AGENT`, `LIKE`, `NO`, `SEED`, `TARGET`.
-- **Retired keywords**, reserved for ever so their error can name the new spelling (*What syntax can be dropped*, above): `EVENT` (`R05_13-retired-event`, 05), `CHANGE` (`R08_08-retired-change`, 08), `EITHER` (`R09_06-retired-either`, 09), `UNASSIGN`, `UNASSIGNED` (`R15_15-retired-unassign`, 15), `PERCENT` (`R15_16-retired-percent`, 15), `STARTS` (`R16_08-retired-starts-with`, 16), `OUTCOME` (`R17_15-retired-ended-with`, 17), `TRANSITION` (`R20_16-retired-transition-to`, 20).
+- **Retired keywords**, reserved for ever so their error can name the new spelling (*What syntax can be dropped*, above): `EVENT` (`R05_13-retired-event`, 05), `LEARNED` (`R05_14-retired-learned`, 05), `CHANGE` (`R08_08-retired-change`, 08), `LEARN` (`R08_09-retired-learn`, 08), `EITHER` (`R09_06-retired-either`, 09), `UNASSIGN`, `UNASSIGNED` (`R15_15-retired-unassign`, 15), `PERCENT` (`R15_16-retired-percent`, 15), `SHIFTS` (`R14_13-retired-shifts-label`, 14), `TIES` (`R13_13-retired-ties`, 13), `STARTS` (`R16_08-retired-starts-with`, 16), `OUTCOME` (`R17_15-retired-ended-with`, 17), `TRANSITION` (`R20_16-retired-transition-to`, 20).
 
 `BELIEVE`, `ACHIEVE`, `PRIORITY`, `TEMPER`, `EFFECTS`, `ENDS`, `WORLD` and `GROUP` from Regia 1.0, earlier drafts and the primer are not words of the language and are not reserved.
 
@@ -239,9 +239,14 @@ Every spelling this spec once had and has since replaced, with the error that na
 |---|---|---|
 | `EVENT e` | `CUE e` | `R05_13-retired-event` (05) |
 | `?x = e` as a Statement | `LET ?x BE e` | `R04_07-retired-equals-statement` (04) |
+| `WHEN f LEARNED` | `WHEN f RECORDED` | `R05_14-retired-learned` (05) |
 | `CHANGE f TO f2` | `UPDATE f TO f2` | `R08_08-retired-change` (08) |
+| `LEARN f` | `RECORD f` | `R08_09-retired-learn` (08) |
 | `EITHER:` … `OR:` | `RANDOMLY:` with `OPTION:` Blocks | `R09_06-retired-either` (09) |
 | `SUITS a AT x AND b AT y`, `SHIFT m AND n …` | `,` between the items | `R14_12-retired-and-in-label` (14) |
+| `A TIES B` in `PRECEDENCE` | nothing (delete it), or `A OVER B` | `R13_13-retired-ties` (13) |
+| `PARENT` in a `PRECEDENCE` relation | the relation in each parent, naming the Subplot by its Plot name | `R13_14-retired-parent-relation` (13) |
+| `, SHIFTS m BY n` on a header | `SHIFT m BY n` as the first Statement of each Plan it applied to | `R14_13-retired-shifts-label` (14) |
 | `MAPPING a TO b` | `MAPPING a AS b` | `R15_14-retired-mapping-to` (15) |
 | `UNASSIGN`, `UNASSIGNED` | `REMOVE`, `REMOVED` | `R15_15-retired-unassign` (15) |
 | `n PERCENT OF Role` | `n% OF Role` | `R15_16-retired-percent` (15) |
@@ -264,7 +269,7 @@ A Transpiler built for Regia 1.5 (ADR 0025) still parses every construct of 2.0.
 - a quantity after `FROM` or `BY` (`FROM ALL Guest`, `BY 2 OF waiter`), which makes a Quota Trigger, and `SENT` (chapter 18);
 - `JOINED` (chapter 19).
 
-`WHEN EXITED, BY PARENT:` (chapter 20) and the `BY` of `SHIFT` and `SHIFTS` (chapter 14) are not a Goal's ending, and are in 1.5.
+`WHEN EXITED, BY PARENT:` (chapter 20) and the `BY` of `SHIFT` (chapter 14) are not a Goal's ending, and are in 1.5.
 
 A construct reported with `R01_09-later-regia-construct` gets no other Diagnostic: the checks of its own chapter aren't run on it. A 2.0 build never reports `R01_09-later-regia-construct`. The code is retired there, and keeps its number. A Program that builds in 1.5 builds in 2.0 and does the same thing there.
 

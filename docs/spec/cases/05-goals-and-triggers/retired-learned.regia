@@ -1,0 +1,9 @@
+#! case: a Fact Trigger's kind word is RECORDED; LEARNED is a retired spelling
+#! rule: R05_14-retired-learned
+
+FACT hates(person)
+ACTION glare_at(target)
+
+PLAYBOOK Guest:
+    WHEN hates(?h) LEARNED:              #! error R05_14-retired-learned
+        DO glare_at(?h).

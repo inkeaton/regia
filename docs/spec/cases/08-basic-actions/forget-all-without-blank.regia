@@ -1,0 +1,9 @@
+#! case: FORGET ALL without a blank is a plain FORGET
+#! rule: R08_11-forget-all-without-blank
+
+FACT hates(target)
+CUE apology(sender)
+
+PLAYBOOK Guest:
+    WHEN apology(?s):
+        FORGET ALL hates(?s)              #! warning R08_11-forget-all-without-blank

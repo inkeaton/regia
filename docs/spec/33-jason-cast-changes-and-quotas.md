@@ -100,8 +100,8 @@ No Director passes a leave on for another Staging: there is no `regia_left` mess
 @regia_cast_left[atomic]
 +!regia_cast_left(A)[source(D)]
    <- // remove every regia_cast(D, _, A)
-      // in every regia_given(P, D, T, R, B, U), regia_aside(P, D, T, R, B, U) and
-      // regia_closing(C, P, D, T, R, B, U) (chapter 29), drop A from each fixed([…]) list in B
+      // in every regia_given(P, D, T, R, B, U, S), regia_aside(P, D, T, R, B, U, S) and
+      // regia_closing(C, P, D, T, R, B, U, S) (chapter 29), drop A from each fixed([…]) list in B
       // remove every regia_quota(_, _, _, _, _, A), then check this Agent's Quota counts again
 ```
 

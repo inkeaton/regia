@@ -1,0 +1,22 @@
+TRAIT bravery
+GAME CUE poke
+GAME CUE give_alpha
+GAME CUE give_beta
+ACTION act_alpha, act_beta
+
+PLAYBOOK Alpha:
+    WHEN poke, SUITS bravery AT 0.5:
+        DO act_alpha
+
+PLAYBOOK Beta:
+    WHEN poke, SUITS bravery AT 0.5:
+        DO act_beta
+
+PLOT Watch:
+    ROLE Guard
+
+    DURING PLOT:
+        WHEN give_alpha:
+            ASSIGN Alpha TO Guard
+        WHEN give_beta:
+            ASSIGN Beta TO Guard

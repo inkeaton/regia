@@ -1,0 +1,11 @@
+#! case: an Agent joining a Role receives its standing Givings in the order they were made, so it ranks them as the Role's other members do
+#! rule: chapter 13, Defaults
+#! rule: chapter 19, Standing Givings
+#! regia: 2.0
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

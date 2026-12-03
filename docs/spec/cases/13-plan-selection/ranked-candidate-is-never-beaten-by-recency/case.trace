@@ -1,0 +1,9 @@
+> start
+> cue link give_beta
+> cue link give_charlie
+> cue link give_alpha
+guard_1: GIVE Alpha TO guard_1 AS Guard IN director:Watch
+# Alpha is the most recent, but Charlie ranks above it: the choice is between Beta and Charlie
+> cue guard_1 poke
+guard_1: PLAN Charlie: WHEN poke IN director:Watch OVER Alpha: WHEN poke IN director:Watch, Beta: WHEN poke IN director:Watch BY RECENCY
+guard_1: DO act_charlie

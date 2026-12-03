@@ -1,0 +1,9 @@
+#! case: with Charlie OVER Alpha and Beta unordered, Alpha never runs while Charlie is a candidate, however recent Alpha is
+#! rule: chapter 13, Defaults
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

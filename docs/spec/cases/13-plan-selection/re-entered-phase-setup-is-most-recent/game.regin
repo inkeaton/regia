@@ -1,0 +1,9 @@
+#! case: entering a Phase again runs its setup again, so the setup's Giving becomes the most recent
+#! rule: chapter 13, Defaults
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

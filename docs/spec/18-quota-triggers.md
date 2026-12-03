@@ -43,7 +43,7 @@ A Quota Trigger is allowed on any **Cue Trigger** (`WHEN e …`) whose `FROM` na
 PLAYBOOK Gossip:
     ROLE neighbour
     WHEN rumor(?about), FROM 3 OF neighbour:
-        LEARN believes(?about)
+        RECORD believes(?about)
 ```
 
 - **Over the endings of a Goal that was asked**, in a Director (chapter 20) and in a Playbook (chapter 05): `REACHED`, `DROPPED`, `FAILED` and `ENDED` after a Goal's name, with the quantity after `BY`. Each ending counts like a Signal from the Agent whose Pursuit it was, with the same rules below: once per Agent, per argument value, from when the Block becomes active. In a Playbook the Role is the Playbook's, as for told Cues.
@@ -60,12 +60,12 @@ DURING seating:
 PLAYBOOK Dining:
     ROLE waiter
     WHEN bring(?dish) FAILED, BY 2 OF waiter:     # two waiters couldn't bring it
-        LEARN off_the_menu(?dish)
+        RECORD off_the_menu(?dish)
 ```
 
 A quantity can't be combined with `WITH` (chapter 11): `FAILED WITH sold_out(?d), BY 2 OF waiter` is an error in 2.0. Plain `FAILED, BY 2 OF waiter` counts every Failure, whatever its Reason.
 
-It is an **error** on every other Trigger kind: `LEARNED` (it fires only when the Fact is new, so later tellers would never count), `FORGOTTEN`, `TO`, a Goal's ending without `BY` (one Agent's own Goals), and a Subplot's `ENDED`.
+It is an **error** on every other Trigger kind: `RECORDED` (it fires only when the Fact is new, so later tellers would never count), `FORGOTTEN`, `TO`, a Goal's ending without `BY` (one Agent's own Goals), and a Subplot's `ENDED`.
 
 Cues and the endings of asked Goals are all that is counted. A Director never reads its Agents' Facts. For anything else, Agents send a Signal: "when every Guest has tasted the wine" means each Guest's Playbook signals `tasted` and the Director waits on `WHEN tasted, FROM ALL Guest`.
 

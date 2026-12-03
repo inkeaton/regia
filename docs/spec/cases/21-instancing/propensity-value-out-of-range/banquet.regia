@@ -1,0 +1,6 @@
+TRAIT bravery       #! warning R14_09-unused-propensity
+MOOD sympathy       #! warning R14_09-unused-propensity
+
+PLOT Banquet:
+    ROLE Guest
+    PHASE reception INITIAL

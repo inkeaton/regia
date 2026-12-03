@@ -18,7 +18,8 @@ How conditions are written is in *Plans*, and how they fill Placeholders is in *
 WHEN scandal(?victim), FROM peer ?speaker:
     GIVEN grudge(?victim, ?):
         DO snigger
-    GIVEN grudge(?speaker, ?), SHIFTS sympathy BY -0.1:
+    GIVEN grudge(?speaker, ?):
+        SHIFT sympathy BY -0.1
         DO roll_eyes
     # no ELSE: gossip about strangers falls through to the next Playbook
 ```
@@ -34,10 +35,12 @@ The default is unsafe only when the Body uses what was filled and several Matche
 
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
-WHEN hit, FROM opponent, SHIFTS aggressiveness BY 0.1:
+WHEN hit, FROM opponent:
     GIVEN stamina(?now) AND ?now > 1:
+        SHIFT aggressiveness BY 0.1
         UPDATE stamina(?now) TO stamina(?now - 1)
     GIVEN stamina(?now):
+        SHIFT aggressiveness BY 0.1
         FORGET stamina(?now)
         DO drop_sword
         TELL opponent yielded
@@ -46,10 +49,10 @@ WHEN hit, FROM opponent, SHIFTS aggressiveness BY 0.1:
 
 ```regia
 WHEN REMOVED:
-    FOR EACH stamina(?left): FORGET stamina(?left)
+    FORGET ALL stamina(?)
 ```
 
-`TO fight` learns `stamina(3)` and every hit updates it, so one duel never holds two. `WHEN REMOVED` forgets whatever is left when the duel takes `Duelling` away, and the next duel starts from a clean slate. Without it, a knight in its second duel would have two `stamina` Facts, and which one a hit wears down would be left open.
+`TO fight` records `stamina(3)` and every hit updates it, so one duel never holds two. `WHEN REMOVED` forgets whatever is left when the duel takes `Duelling` away, and the next duel starts from a clean slate. Without it, a knight in its second duel would have two `stamina` Facts, and which one a hit wears down would be left open.
 
 **Checks**
 
@@ -88,7 +91,7 @@ The Poisoner uses a bare `LOWEST`:
 WHEN idle:
     GIVEN NOT poured AND grudge(?mark, ?size), LOWEST ?size:
         DO pour_poison(?mark), WITHOUT WAITING    # we don't stand there while it dissolves
-        LEARN poured
+        RECORD poured
         DO slip_away
     # no ELSE: once the poison is poured, idle falls through to small talk
 ```
@@ -97,7 +100,7 @@ Two Guests resented equally little are a tie, and the language doesn't say which
 
 - A Pick chooses among the Matches of the whole condition. In `Scheming` it ranks the grudges that come with `NOT poured`, and `NOT` fills nothing.
 - A Pick changes whether the condition holds only when it leaves no Match to use: no ranked value is a Number (below), or every Weight is 0 (*A weighted Pick*). Otherwise the condition holds when it has at least one Match, and the first `GIVEN` that holds wins among its siblings, as without a Pick (*Plans*).
-- The clauses come in any order, and mix with a `SHIFTS` Label on a `GIVEN`: `GIVEN grudge(?foe, ?size), HIGHEST ?size, SHIFTS anger BY 0.1:`.
+- The clauses come in any order: `HIGHEST ?stake, RANDOMLY` is `RANDOMLY, HIGHEST ?stake`.
 - `HIGHEST` and `LOWEST` together are an error, and so is a clause written twice.
 
 ### The ranked Placeholder
@@ -133,7 +136,6 @@ TO vent:
 
 - The Weight is worked out once per Match, with the Placeholders the condition fills in that Match. A certainly-filled Placeholder from before the condition is a fixed value in it. `WEIGHT ?size * 2` and `WEIGHT 10 - ?distance` are both fine.
 - It stands alone. Beside `HIGHEST`, `LOWEST` or `RANDOMLY` it is an error: it is already random, and it ranks nothing.
-- It mixes with Labels like the other Picks: `GIVEN grudge(?foe, ?size), WEIGHT ?size, SHIFTS anger BY 0.1:`.
 - A Weight is a plain Number, never a share: `WEIGHT 30%` is an error.
 - Naming a Placeholder in a Weight uses it, as ranking by it does.
 
@@ -204,7 +206,7 @@ TO have_dinner:
 - The Block can hold any Statement: `WAIT`, a waiting `PURSUE`, `IF`, `RANDOMLY`, another `FOR EACH`.
 - The condition is written like any other, with `AND`, `OR`, `NOT`, comparisons and `PLAYS`.
 
-The snapshot matters in the second `FOR EACH`. The `WAIT` ends as soon as the first dish is on the plate, and `DO eat(?dish)` waits for the game. A dish served while the Guest eats is learned by `WHEN served(?dish)`, but the `FOR EACH` already has its list, and that dish stays on the plate:
+The snapshot matters in the second `FOR EACH`. The `WAIT` ends as soon as the first dish is on the plate, and `DO eat(?dish)` waits for the game. A dish served while the Guest eats is recorded by `WHEN served(?dish)`, but the `FOR EACH` already has its list, and that dish stays on the plate:
 
 ```mermaid
 sequenceDiagram
@@ -215,31 +217,38 @@ sequenceDiagram
     Note over G: FOR EACH on_plate(?dish) collects roast
     Note over G: round 1: DO eat(roast) …
     S->>G: TELL ?guest served(pie)
-    Note over G: WHEN served(?dish) learns on_plate(pie)
+    Note over G: WHEN served(?dish) records on_plate(pie)
     Note over G: … FORGET on_plate(roast)
     Note over G: one round, done: the pie is left on the plate
 ```
 
-Regia has no other loop. Repeating "until the plate is empty" is a recipe that pursues its own Goal again, or a Plan on `on_plate(?) LEARNED` (*Plans*, *Loops*).
+Regia has no other loop. Repeating "until the plate is empty" is a recipe that pursues its own Goal again, or a Plan on `on_plate(?) RECORDED` (*Plans*, *Loops*).
 
 ### Forgetting everything that matches
 
-A Basic Action holds no blank, so `FORGET wager(?who, ?)` is an error. Changing every Match is a `FOR EACH`:
+A Basic Action holds no blank, so `FORGET wager(?who, ?)` is an error. Forgetting every Match is a Statement of its own, `FORGET ALL` (*Actions and time*):
 
 [`plots/honor_duel.regia`](../showcase/plots/honor_duel.regia)
 ```regia
 WHEN Spectator ?who LEFT:
-    FOR EACH wager(?who, ?stake): FORGET wager(?who, ?stake)
+    FORGET ALL wager(?who, ?)
 ```
 
-A Spectator who walks out of the hall can't drop the handkerchief, so the duel's Director forgets its wagers before betting closes. `?who` comes from the Trigger and is fixed in every round; `?stake` is filled afresh. A Block of one Statement can stay on the header's line.
+A Spectator who walks out of the hall can't drop the handkerchief, so the duel's Director forgets its wagers before betting closes. `?who` comes from the Trigger, and the blank stands for any stake.
 
-- Each `FORGET` is its own change, and fires its own `FORGOTTEN` Triggers. `FOR EACH … DROP` drops one Pursuit per round, each with its own `DROPPED`.
-- `FOR EACH` works in a Director, over the Director's own Facts, as here.
+Any other change to every Match is a `FOR EACH`. A Block of one Statement can stay on the header's line:
+
+```regia
+FOR EACH avenge(?who): DROP avenge(?who)
+```
+
+- Each removed Fact and each `DROP` is its own change, and fires its own `FORGOTTEN` or `DROPPED` Triggers.
+- `FOR EACH wager(?who, ?stake): FORGET wager(?who, ?stake)` stays valid, and does what the `FORGET ALL` does.
+- Both work in a Director, over the Director's own Facts, as here.
 
 **Checks**
 
-- A blank in a Basic Action → `R08_01-unfilled-action-argument` (for `FORGET`, the hint suggests `FOR EACH`)
+- A blank in a Basic Action → `R08_01-unfilled-action-argument` (for `FORGET`, the hint suggests `FORGET ALL`)
 - A Placeholder filled by a `FOR EACH` condition or inside its Block, used after the Block → `R26_04-placeholder-outside-for-each`
 - A Pick on `FOR EACH` → `R26_03-misplaced-pick`
 
@@ -250,12 +259,12 @@ Spec: chapter 26, *`FOR EACH`*, *Forgetting everything that matches*. For blanks
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 WHEN took_seat, FROM Guest ?g:
-    LEARN seated(?g)
+    RECORD seated(?g)
     IF COUNT(seated(?)) >= COUNT(? PLAYS Guest):
         ENTER reception
 ```
 
-`COUNT(<condition>)` is a Number: how many distinct Matches the condition has, right now. The Director learns a `seated` Fact from each Guest's Signal and moves on once the count reaches the Guests still in the Plot.
+`COUNT(<condition>)` is a Number: how many distinct Matches the condition has, right now. The Director records a `seated` Fact from each Guest's Signal and moves on once the count reaches the Guests still in the Plot.
 
 - It is an Expression, and goes wherever one goes: a comparison in a Context or an `IF`, after `BE` in a `LET`, a Weight, an argument, arithmetic (`COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3`).
 - Every blank counts, `?` included. `COUNT(grudge(?, ?))` counts `grudge` Facts, so a foe resented for two reasons would count twice; `COUNT(grudge(?foe, ?))` is the same number.
@@ -285,7 +294,7 @@ The more peers the Guest resents, the likelier it vents. A peer reached through 
 
 `COUNT(? PLAYS Guest)` in a Plot counts the Agents playing a Role of the Plot, in this Staging. `COUNT(? PLAYS waiter)` in a Playbook counts those the Playbook's Role reaches. Unlike a recipient, a test doesn't leave the Agent itself out: a Servant counting `? PLAYS waiter` counts itself if it plays `waiter`.
 
-A Director counts only its own Facts, never an Agent's. That is why `RoyalBanquet` keeps `seated` and `finished` of its own, learned from Signals. Its other conditions count the same way: `COUNT(HonorDuel(?) RUNNING)` is the number of duels this Staging started that are still running, one per distinct argument, and `IN feast` holds or doesn't, 1 or 0.
+A Director counts only its own Facts, never an Agent's. That is why `RoyalBanquet` keeps `seated` and `finished` of its own, recorded from Signals. Its other conditions count the same way: `COUNT(HonorDuel(?) RUNNING)` is the number of duels this Staging started that are still running, one per distinct argument, and `IN feast` holds or doesn't, 1 or 0.
 
 > **In 2.0** a Quota Trigger fires when enough of a Role have sent a Cue, `WHEN took_seat, FROM ALL Guest:`, and keeps the count itself, including Agents who leave. Spec chapter 18, *The form* and *Counting*. In 1.5 `RoyalBanquet` counts by hand with `COUNT`, its own Facts and a `LEFT` Plan that forgets the leaver and counts again.
 
@@ -314,7 +323,7 @@ A weighted Pick and a Random choice share their Weights and their rules for wron
 
 ### Precedence and Labels
 
-Pick clauses and Labels share the header and its commas, in any order. A Pick is read only once the Plan has been chosen, by text order, Suits or `PRECEDENCE`. (*Precedence and Labels*)
+A Pick is a clause of a `GIVEN`, and `SUITS` one of a Trigger, so the two never share a header. A Pick is read only once the Plan has been chosen, by text order, Suits or `PRECEDENCE`. (*Precedence and Labels*)
 
 ### Goals and Failure
 
@@ -326,7 +335,7 @@ A Director's Picks, `FOR EACH` and `COUNT` run over its own Facts. It can't read
 
 ### When an Agent leaves
 
-A count of `? PLAYS Guest` drops as soon as a Guest leaves, but Facts the Director learned about it stay. `RoyalBanquet` forgets the leaver's `seated` and `finished` in its `LEFT` Plan and counts again, and `HonorDuel` forgets the leaver's wagers with a `FOR EACH`. (*When an Agent leaves*)
+A count of `? PLAYS Guest` drops as soon as a Guest leaves, but Facts the Director recorded about it stay. `RoyalBanquet` forgets the leaver's `seated` and `finished` in its `LEFT` Plan and counts again, and `HonorDuel` forgets the leaver's wagers with a `FORGET ALL`. (*When an Agent leaves*)
 
 ### Jason: Plans and Goals
 

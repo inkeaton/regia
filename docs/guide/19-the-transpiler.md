@@ -65,7 +65,7 @@ A Diagnostic has the same parts wherever it is shown:
 | fixes | none here | quick fixes: a title and the text edits that apply it |
 
 - Two severities. An error stops the Build; a warning doesn't. What the language does by its own rule, such as a default left out, is a line of a report (*Reports*), never a Diagnostic.
-- The severity is printed beside the code, `warning[R13_05-competition-ordered-by-name]`, and never read from it.
+- The severity is printed beside the code, `warning[R13_06-relation-without-shared-trigger]`, and never read from it.
 - Every pass collects Diagnostics and none stops early, so one run reports every problem. A broken line in one file doesn't hide a wrong name in another.
 - The list is sorted by file, then by position, and exact duplicates are removed. One mistake gives one Diagnostic: a check stays silent when what it looks for may be in text the Transpiler couldn't read, such as a broken Statement or a missing import.
 - The command line prints a fix only by its title, as a `help:` line. The Visual Editor offers it as an action we can apply.
@@ -93,7 +93,7 @@ A code such as `R01_11-clause-without-comma` has three parts: `R`; a number, mad
 | `R01_11-clause-without-comma` | 01, Statements and blocks | a clause keyword with no `,` before it |
 | `R10_04-name-out-of-scope` | 10, Scoping and imports | a name not declared in the file or anything it reaches |
 | `R13_01-precedence-cycle` | 13, Plan selection | a cycle in one Plot's relations |
-| `R13_05-competition-ordered-by-name` | 13, Plan selection | a competition ordered only by name (warning) |
+| `R13_06-relation-without-shared-trigger` | 13, Plan selection | a relation whose two sides share no Trigger (warning) |
 | `R36_02-wrong-base-port` | 36, Jason `.jcm` | a `base_port` that isn't a whole number in 1–65535 |
 
 - The number is the code's identity: `regia test`, `#@allow` and the docs pages match on it. The name is for us to read, and it is unique across all codes. A code is always written whole, and a right number with a wrong name is an error.
@@ -220,7 +220,7 @@ regia explain banquet.regin interface Duelling
 
 Some things the Transpiler knows are not problems, and come as reports. `regia explain` prints them:
 
-- `precedence` is the conflict report: per Role and Trigger, the competing Trigger Blocks in the order they rank, and why each is there. Full stops, unreachable candidates and defaults left out are lines of it (*Precedence and Labels*).
+- `precedence` is the conflict report: per Role and Trigger, the competing Trigger Blocks numbered by depth, why each is there, and which are left unordered for runtime to decide. Full stops, unreachable and possibly shadowed candidates, and defaults left out are lines of it (*Precedence and Labels*).
 - `interface` is the Interface of one Playbook or Plot, as the Transpiler infers it (*Interfaces*).
 
 Both work on a `.regia` Entry too, with what can be known without a Root Plot. The Visual Editor shows the same reports, through the Workspace's `report` call.
@@ -306,7 +306,7 @@ Emitted ASL is never part of a case. The spec promises what a Program means, not
 Here is a check case of our own, a throwaway: a Guard's Plan for being put on duty, with the kind word left out.
 
 ```regia
-#! case: a Fact Trigger needs LEARNED to start a Plan
+#! case: a Fact Trigger needs RECORDED to start a Plan
 #! rule: R05_03-fact-trigger-without-kind
 
 IMPORT "../vocabulary"
@@ -329,7 +329,7 @@ The header comes first, before any code:
 
 A behaviour case's header has three more lines, `seed:`, `exactly` and `game link: none` (*The Trace*).
 
-After code, an annotation expects a Diagnostic whose primary span starts on that line: `#! error R05_03-fact-trigger-without-kind`. Several on one line are written one after another, `#! error R13_01-precedence-cycle, warning R13_05-competition-ordered-by-name`. On a line of its own, `#!^` points at the line above. It is for where a trailing comment can't go, such as after a one-line doc comment, whose value runs to the end of its line:
+After code, an annotation expects a Diagnostic whose primary span starts on that line: `#! error R05_03-fact-trigger-without-kind`. Several on one line are written one after another, `#! error R13_01-precedence-cycle, warning R13_06-relation-without-shared-trigger`. On a line of its own, `#!^` points at the line above. It is for where a trailing comment can't go, such as after a one-line doc comment, whose value runs to the end of its line:
 
 ```regia
 #@desc: the host's welcome
@@ -349,7 +349,7 @@ A check case passes when the Transpiler reports exactly the annotated Diagnostic
 
 ```
 cases/
-  fact-trigger-without-learned.regia
+  fact-trigger-without-kind-word.regia
   banquet-reaches-farewell/
     farewell.regin
     case.trace
@@ -469,7 +469,7 @@ A `.regin` is what we build. The test casts of the walkthrough each import `banq
 
 ### Precedence and Labels
 
-Most of what the Transpiler says about precedence is a warning, such as an order decided only by name. Why a Plan wins is a report: `regia explain <entry> precedence`. (*Precedence and Labels*)
+Most of what the Transpiler says about precedence is a warning, such as a relation whose two sides share no Trigger. Why a Plan wins, and which competitions are left to Propensities and recency, is a report: `regia explain <entry> precedence`. (*Precedence and Labels*)
 
 ### Interfaces
 

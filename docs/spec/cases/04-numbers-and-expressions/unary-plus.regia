@@ -1,0 +1,11 @@
+#! case: Regia has no unary +; a Number without a sign is positive
+#! rule: R04_09-unary-plus
+
+MOOD sympathy
+GAME CUE greeted
+
+PLAYBOOK Host:
+    WHEN greeted:
+        LET ?n BE +3.                  #! error R04_09-unary-plus
+        PRINT("greetings", ?n).
+        SHIFT sympathy BY +10%.        #! error R04_09-unary-plus

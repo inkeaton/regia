@@ -403,16 +403,15 @@ Most entries aren't written by generated ASL at all. The internal actions and th
 | `message` | `regia.send`, which every send goes through |
 | `plan` | `selectOption` of both agent classes, when they choose the option; the walker, `regia.stop_playbook` and `regia.pass_failure` for one stopped or failed |
 | `goal` | `regia.trace` for a `PURSUE`, `RegiaAgent.socAcc`, `regia_reach`, `regia.goal_failed`, the drop walker |
-| `fact` | `regia.trace` after each `LEARN`, `FORGET` and `UPDATE`; the plan that takes in a told Fact; the Java intake of a game Fact; `regia_begin`, for a Director's starting game Facts |
+| `fact` | `regia.trace` after each `RECORD`, `FORGET` and `UPDATE`, and once per removed Fact after a `FORGET ALL`; the plan that takes in a told Fact; the Java intake of a game Fact; `regia_begin`, for a Director's starting game Facts |
 | `phase`, `staging`, `cast` | the Infrastructure plans that do these things |
 | `giving` | the receiving Agent's `regia_give`, `regia_restore`, take steps and `regia_set_aside` |
 | `failure` | the Statement that knows its cause, else the catcher |
 | `warning`, `unheard` | wherever the spec names the code |
-| `mood` | `regia.shift`, and `RegiaAgent.selectOption` for a `SHIFTS` Label |
+| `mood` | `regia.shift`, for the `SHIFT` Statement |
 | `time` | `regia.wait` when a `WAIT … UNTIL` ends; the game link for the clock |
 
-- A Plan's `plan` entry is written when the agent class chooses it, not from its Body. Only `selectOption` sees the rivals, so `by`, `over` and `fits` are known there and nowhere else. `selectOption` writes one for every chosen option whose label is a designer's Block, contested or not. `values` is read from the option's unifier, through the plan's variable map in the source map.
-- A `SHIFTS` Label's `mood` entries are written in the same call, after the `plan` entry they belong to.
+- A Plan's `plan` entry is written when the agent class chooses it, not from its Body. Only `selectOption` sees the rivals, so `by`, `over`, `fits` and `in` are known there and nowhere else. `in` is the Director of the option's most recent leaf still in the running, from that `regia_holds`. `selectOption` writes one for every chosen option whose label is a designer's Block, contested or not. `values` is read from the option's unifier, through the plan's variable map in the source map.
 - Generated helper plans write nothing of their own. `IF`, `RANDOMLY` and `FOR EACH` stay inside the Plan's body, so there are no control-flow plans to trace.
 - A Failure's cause entry is written exactly once (*Jason: Plans and Goals*, *The cause entry*).
 
@@ -421,12 +420,13 @@ Spec: chapter 35, *The writer*, *The `plan` entry*. For each source, chapters 29
 ### Staging numbers
 
 ```
-[director:HonorDuel#2] STAGING HonorDuel(hothead_2) STARTED hothead_2 AS Defender, noble_3 AS Challenger, knight_1 AS Spectator ALSO IN #1, …
+[director:HonorDuel#2] STAGING HonorDuel(hothead_2) STARTED hothead_2 AS Defender, noble_3 AS Challenger, knight_1 AS Spectator ALSO IN #1, … BY director:RoyalBanquet #3
 ```
 
 `#2` and `ALSO IN #1` exist only in the Trace. No agent reads them, and a Subplot Director's Jason name is unique but numbered by nothing. So the writer works them out from the entries it has already written, and from nothing else:
 
 - When it writes a Director's first entry, its `STAGING … STARTED`, it gives that Director the next number for its Plot in this run, and names it `director:<Plot>#<n>` from then on, on the console too.
+- `BY director:RoyalBanquet #3` is the Staging's `parent`, from `regia_parent`, and its `start`, the start number in the last step of `regia_rank_prefix`: `Poisoning` was the banquet's first Subplot, the first duel its second. The child writes the entry, so two Stagings one parent started back to back can reach the Trace out of their start order, and `start` is what orders them.
 - For each Agent of the new cast, `also_in` lists the numbers of the Stagings of the same Plot whose `STARTED` entry names it, with no `ENDED` entry yet, and which it hasn't `LEFT`.
 
 The writer holds no Program state.

@@ -1,0 +1,11 @@
+#! case: FORGET ALL forgets every match; its pattern may hold blanks and filled Placeholders
+#! ok
+
+FACT wager(bettor, stake), hates(target)
+CUE bet_closed(bettor), calm
+
+PLAYBOOK Bookmaker:
+    WHEN bet_closed(?who):
+        FORGET ALL wager(?who, ?_stake)
+    WHEN calm:
+        FORGET ALL hates(?)

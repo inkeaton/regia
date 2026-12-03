@@ -1,0 +1,9 @@
+#! case: Alpha OVER Mid and Mid OVER Charlie put Alpha above Charlie even when Mid has no candidate
+#! rule: chapter 13, Defaults
+
+IMPORT "watch"
+
+ROOT Watch
+
+KIND guard, PLAYS Guard:
+    COUNT 1

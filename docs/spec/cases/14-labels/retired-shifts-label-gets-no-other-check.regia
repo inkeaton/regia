@@ -1,0 +1,11 @@
+#! case: a retired SHIFTS Label gets only its own error, not the checks on what it names
+#! rule: R14_13-retired-shifts-label
+
+TRAIT bravery
+CUE hit
+ACTION wince
+
+PLAYBOOK Fighter:
+    # Naming a Trait, an undeclared name and an amount out of range would each be an error in SHIFT.
+    WHEN hit, SUITS bravery AT 0.2, SHIFTS bravery BY 2, anger BY 0.1:     #! error R14_13-retired-shifts-label
+        DO wince

@@ -1,0 +1,29 @@
+GAME CUE poke
+GAME CUE start_drill(round)
+GAME CUE give_left(round)
+GAME CUE give_right(round)
+ACTION act_left, act_right
+
+PLAYBOOK Left:
+    WHEN poke:
+        DO act_left
+
+PLAYBOOK Right:
+    WHEN poke:
+        DO act_right
+
+PLOT Drill(round):
+    ROLE Trainee
+
+    DURING PLOT:
+        WHEN give_left(?round):         # names the parameter, so it tests it
+            ASSIGN Left TO Trainee
+        WHEN give_right(?round):
+            ASSIGN Right TO Trainee
+
+PLOT Watch:
+    ROLE Guard
+
+    DURING PLOT:
+        WHEN start_drill(?n):
+            START SUBPLOT Drill(?n), MAPPING Guard AS Trainee

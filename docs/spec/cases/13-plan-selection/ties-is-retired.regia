@@ -1,0 +1,26 @@
+#! case: Playbooks no relation orders already share one Selection; TIES is a retired spelling
+#! rule: R13_13-retired-ties
+
+GAME CUE insult_heard, digestion_check
+ACTION punch, sing, toast
+
+PLAYBOOK Brawling:
+    WHEN insult_heard: DO punch.
+
+PLAYBOOK Drunkard:
+    WHEN insult_heard: DO sing.
+    WHEN digestion_check: DO sing.
+
+PLAYBOOK NobleSocializing:
+    WHEN digestion_check: DO toast.
+
+PLOT Tavern:
+    ROLE Patron:
+        ASSIGN Brawling.
+        ASSIGN Drunkard.
+        ASSIGN NobleSocializing.
+    PHASE open INITIAL.
+
+    PRECEDENCE:
+        Brawling TIES Drunkard.                                 #! error R13_13-retired-ties
+        Drunkard TIES NobleSocializing ON digestion_check.      #! error R13_13-retired-ties

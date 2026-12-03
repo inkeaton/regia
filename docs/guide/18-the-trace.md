@@ -31,7 +31,7 @@ The banquet starts. Here are its first moments, as entries (`…` marks entries 
 | 33 | `noble_1` | `FACT +purse(12) FROM director:RoyalBanquet` |
 | … | | |
 | 36 | `noble_1` | `GOAL take_seat PURSUED` |
-| 37 | `noble_1` | `PLAN Courtesy: TO take_seat GIVEN seat(seat_3)` |
+| 37 | `noble_1` | `PLAN Courtesy: TO take_seat GIVEN seat(seat_3) IN director:RoyalBanquet` |
 | 38 | `noble_1` | `DO walk_to(seat_3)` |
 | 39 | `director:RoyalBanquet` | `PLAN arrival: WHEN ENTERED` |
 | 40 | `director:RoyalBanquet` | `DO open_doors` |
@@ -41,15 +41,15 @@ The banquet starts. Here are its first moments, as entries (`…` marks entries 
 | 59 | `noble_1` | `DO sit_down DONE` |
 | 60 | `noble_1` | `TELL king greeting` |
 | 61 | `noble_1` | `GOAL take_seat REACHED` |
-| 62 | `noble_1` | `PLAN Courtesy: WHEN take_seat ENDED` |
+| 62 | `noble_1` | `PLAN Courtesy: WHEN take_seat ENDED IN director:RoyalBanquet` |
 | 63 | `noble_1` | `SIGNAL took_seat TO director:RoyalBanquet` |
-| 64 | `king` | `PLAN Courtesy: WHEN greeting` |
+| 64 | `king` | `PLAN Courtesy: WHEN greeting IN director:RoyalBanquet` |
 | 65 | `king` | `DO bow_to(noble_1)` |
 | 66 | `director:RoyalBanquet` | `PLAN arrival: WHEN took_seat` |
 | 67 | `director:RoyalBanquet` | `FACT +seated(noble_1)` |
 
 - `seq` numbers the entries of the whole Program in one order, with no gaps. It is the only order between two Agents.
-- A Staging's start comes first, in a fixed order: the `staging` entry, the `phase` entry of its initial Phase (none for a Plot without Phases), a `fact` entry for each game Fact its Director starts with, then the setups' entries. The setups' `LEARN` and `PURSUE` are a `TELL` and an `ASK` from the Director, so they are `message` entries under the Director's name.
+- A Staging's start comes first, in a fixed order: the `staging` entry, the `phase` entry of its initial Phase (none for a Plot without Phases), a `fact` entry for each game Fact its Director starts with, then the setups' entries. The setups' `RECORD` and `PURSUE` are a `TELL` and an `ASK` from the Director, so they are `message` entries under the Director's name.
 - Receiving a Message has no kind of its own. A told Fact shows as the receiver's `fact` entry, with `FROM` (row 33). An `ASK` shows as the receiver's `goal` entry, then the recipe's `plan` entry (rows 36 and 37). A told Cue shows as the `plan` entry of the Plan it starts (row 64).
 - What the game sends has no kind of its own either. A game Fact is a `fact` entry with no `FROM` (row 32), and a game Cue shows as the Plan it starts. A percept no Plan takes leaves no entry: the game sends far more than a Program listens to.
 - A Giving is written by the Agent that holds it (row 31), one entry per Giving, even when the Agent already holds the Playbook through another. The Director that made it writes nothing, since it doesn't know who received it.
@@ -66,16 +66,16 @@ Every entry has a kind. These are the kinds a 1.5 run writes:
 | `run` | the run starts, with its Entry and seed, and when it ends | `RUN STARTED banquet.regin SEED 4127`, `RUN ENDED`, `RUN ENDED (STOPPED)` |
 | `action` | a `DO` is sent, and again when its outcome comes back or it is called off | `DO walk_to(seat_3)`, then `… DONE`, `FAILED`, `REFUSED` or `CANCELLED` |
 | `time` | a `WAIT … UNTIL` ends; the game pauses or resumes the clock | `WAIT UNTIL on_plate(?) MET`, `… TIMED OUT`, `CLOCK PAUSED`, `CLOCK RESUMED` |
-| `message` | a `TELL`, `ASK` or `SIGNAL` is sent, a setup's `LEARN` and `PURSUE` included | `TELL king greeting`, `ASK noble_1 TO take_seat`, `SIGNAL took_seat TO director:RoyalBanquet` |
-| `plan` | a Plan is chosen to run; a waiting Plan is stopped or fails in turn | `PLAN Courtesy: WHEN greeting` |
+| `message` | a `TELL`, `ASK` or `SIGNAL` is sent, a setup's `RECORD` and `PURSUE` included | `TELL king greeting`, `ASK noble_1 TO take_seat`, `SIGNAL took_seat TO director:RoyalBanquet` |
+| `plan` | a Plan is chosen to run; a waiting Plan is stopped or fails in turn | `PLAN Courtesy: WHEN greeting IN director:RoyalBanquet` |
 | `unheard` | something arrived and no Plan ran for it | `UNHEARD T07_02-cue-found-no-plan scandal(noble_2) FROM hothead_1` |
 | `goal` | a Pursuit starts, and when it is reached, dropped or failed | `GOAL take_seat PURSUED`, `… REACHED` |
-| `fact` | an Agent or a Director learns or forgets a Fact | `FACT +seated(noble_1)`, `FACT -on_duty` |
+| `fact` | an Agent or a Director records or forgets a Fact | `FACT +seated(noble_1)`, `FACT -on_duty` |
 | `phase` | a Director enters its initial Phase, or changes Phase | `PHASE -> arrival`, `PHASE arrival -> reception ON WHEN took_seat` |
 | `staging` | a Staging starts, with its Cast, or ends, with how it ended | `STAGING HonorDuel(hothead_1) FINISHED WITH duel_settled(noble_3)` |
 | `giving` | an Agent receives or loses one Giving of a Playbook | `GIVE Hosting TO king AS Host IN director:RoyalBanquet` |
 | `cast` | an Agent starts with its Propensity values, or leaves the Program | `TEMPER noble_1 bravery 0.53 sympathy 0.12 aggressiveness -0.2`, `LEFT noble_4` |
-| `mood` | a Mood changes, by a `SHIFT` Statement or a `SHIFTS` Label | `MOOD sympathy 0.12 -> -0.08 BY SHIFT` |
+| `mood` | a Mood changes, by a `SHIFT` Statement | `MOOD sympathy 0.12 -> -0.08 BY SHIFT` |
 | `failure` | the cause of a Failure | `FAILURE T11_01-failed-custom-action DO open_doors refused` |
 | `warning` | a runtime warning: the Plan carries on | `WARNING T19_01-message-after-leaving …` |
 | `script` | a behaviour case plays a `>` step | `> cue noble_2 idle` |
@@ -84,12 +84,12 @@ The console line of each kind, in full:
 
 - `action`: `DO <action>` when sent; `DO <action> DONE`, `FAILED` or `REFUSED` when the outcome comes back, with the game's reason if it gave one; `DO <action> CANCELLED` when its Plan stopped first.
 - `message`: `TELL <to> <fact or cue>`, `ASK <to> TO <goal>`, `SIGNAL <cue> TO <director>, …`, prefixed `DROPPED` when the recipient has left. A Director whose Staging had already ended when the Signal reached it is followed by ` ENDED`: `SIGNAL culprit_seized(noble_5) TO director:RoyalBanquet, director:Poisoning#1 ENDED`.
-- `plan`: `PLAN <owner>: <trigger>`, then ` GIVEN <context>` or ` ELSE` when the Block has one, then ` OVER <block>, … BY <how>` when it had rivals (*Why a Plan ran*). The examples write the Trigger with its values filled in and its `FROM` left out. A waiting Plan stopped or failed in turn: `PLAN <block> STOPPED because #<seq>`, `PLAN <block> FAILED because #<seq>`.
+- `plan`: `PLAN <owner>: <trigger>`, then ` GIVEN <context>` or ` ELSE` when the Block has one, then ` IN <director>` for an Agent's Plan, then ` OVER <block> IN <director>, … BY <how>` when it had rivals (*Why a Plan ran*). The examples write the Trigger with its values filled in and its `FROM` left out. A waiting Plan stopped or failed in turn: `PLAN <block> STOPPED because #<seq>`, `PLAN <block> FAILED because #<seq>`.
 - `goal`: `GOAL <goal> PURSUED`, `REACHED`, `DROPPED` or `FAILED`, with ` because #<seq>` when it ended in turn.
 - `phase`: `PHASE <old> -> <new> ON <trigger>`, the Trigger of the Plan that ran the `ENTER` as its `plan` entry writes it: `ON WHEN handkerchief_dropped`, `ON AFTER 2 MINUTES`, `ON ENTERED`.
-- `staging`: `STAGING <plot>(<args>) STARTED <cast>`; `… FINISHED WITH <outcome>`, `… FINISHED` for an ending with no Outcome, `… ENDED BY PARENT`. In a Cast, an Agent that already plays in another running Staging of the same Plot is followed by `ALSO IN #<n>`.
+- `staging`: `STAGING <plot>(<args>) STARTED <cast>`, followed for a Subplot by ` BY <parent> #<start>`, the order its parent started it in; `… FINISHED WITH <outcome>`, `… FINISHED` for an ending with no Outcome, `… ENDED BY PARENT`. In a Cast, an Agent that already plays in another running Staging of the same Plot is followed by `ALSO IN #<n>`.
 - `giving`: `GIVE <playbook> TO <agent> AS <role> IN <director>`, `TAKE <playbook> FROM <agent> IN <director>`. A Giving to one Agent has no ` AS <role>`; a Giving tied to a Phase adds ` UNTIL <phase> EXITED`.
-- `mood`: `MOOD <mood> <old> -> <new> BY SHIFT` for the Statement, `MOOD <mood> <old> -> <new> BY <owner>: <trigger>` for a Label.
+- `mood`: `MOOD <mood> <old> -> <new> BY SHIFT`, with the decimal values whatever spelling the `SHIFT` used.
 - `unheard`, `failure`, `warning`: `UNHEARD <code> <what>`, `FAILURE <code> <what>`, `WARNING <code> <what>`. The words after the code are for the reader; a behaviour case matches the code.
 
 > **In 2.0** two systems add to the Trace. A Quota Trigger writes `count` entries as it counts Signals, and marks a firing completed by a departure on its `plan` entry. An Agent that joins writes a `cast` entry of its own. Spec chapter 34, *What the Trace records*, *Regia 1.5*; chapters 18 and 19. In 1.5 the banquet counts seated Guests by hand, so the count shows only as the Director's `fact` entries, `FACT +seated(noble_1)`.
@@ -126,7 +126,7 @@ and the fields of its kind:
 | `staging` | `event: started` or `ended`, `plot`, `args`, `cast` (a list of `agent`, `roles`, and `also_in`), `how: outcome`, `bare` or `by_parent`, `outcome` |
 | `giving` | `event: give` or `take`, `playbook`, `agent`, `role` (the giving Plot's Role; absent for a Giving to one Agent), `staging` (the giving Director's name), `until` (the Phase, for a Giving tied to one) |
 | `cast` | `event: temper` or `left`, `agent`, `roles`, `values` (each Propensity with its value) |
-| `mood` | `mood`, `old`, `new`, and `by: shift` for the Statement or `plan: <seq>` for a Label |
+| `mood` | `mood`, `old`, `new`, and `by: shift` |
 | `failure` | `what` (the Statement or Goal, as written), `reason` when there is one |
 | `warning` | `what`, and whatever its code's chapter names |
 | `script` | `step`, as written, and `reached` for a `*` step |
@@ -164,21 +164,23 @@ PRECEDENCE:
 ```
 
 ```
-PLAN Keeping_watch: WHEN scandal(?) GIVEN on_duty AND (NOT seat(?) OR NOT hungry) OVER NobleSocializing: WHEN scandal(noble_2) BY PRECEDENCE
+PLAN Keeping_watch: WHEN scandal(?) GIVEN on_duty AND (NOT seat(?) OR NOT hungry) IN director:RoyalBanquet OVER NobleSocializing: WHEN scandal(noble_2) IN director:RoyalBanquet BY PRECEDENCE
 DO watch(hothead_1)
 ```
 
 | Field | Console | Holds |
 |---|---|---|
-| `by` | ` BY <how>` | what decided: `SUITS` (fit), `PRECEDENCE`, `NAME` (name order), or `DEFAULT` (a default gave way) |
+| `in` | ` IN <director>` | for an Agent's Plan and each rival, the Staging whose Giving it ran from, by its Director's name |
+| `by` | ` BY <how>` | what decided: `SUITS` (the Selection function), `PRECEDENCE`, `RECENCY` (the most recent), or `DEFAULT` (a default gave way) |
 | `over` | ` OVER <block>, …` | the candidates it beat, each named as a `plan` entry names its Block |
-| `fits` | none | for a `SUITS` choice, the fit the Target reported for each alternative |
+| `fits` | none | for a `SUITS` choice, the fit the Target reported for each candidate, a neutral one included |
 
 - A Plan with no rival has neither `by` nor `over`.
+- `RECENCY` is written only when no candidate carried `SUITS`. A tie in fits that the most recent broke is still `SUITS`: the equal `fits` show it.
+- A Playbook held from two Stagings runs from one of them, and `in` says which. With it, a `RECENCY` choice can be read back from the Trace alone: within one Staging by the order of the Agent's `GIVE` lines, between Stagings by their `STARTED … BY <parent> #<start>`.
 - A Plan that lost writes no entry of its own. It is read in the winner's `over`.
 - `GIVEN` and `ELSE` siblings are not rivals. The first that holds runs, and the entry shows ` GIVEN <context>` or ` ELSE`. Whether a later sibling would also have held is never tested.
 - A Block is named by its owner (the Playbook for an Agent; the Phase or `DURING PLOT` for a Director), its Trigger, and its `GIVEN` Context or `ELSE`. Blocks that still read alike are told apart by `at`.
-- A `SHIFTS` Label's `mood` entries come right after the `plan` entry and point at it with `plan: <seq>`.
 
 *Precedence and Labels* shows a `SUITS` choice among three ways to take an insult.
 
@@ -247,7 +249,7 @@ WHEN take_seat FAILED:
 ```
 #44 FAILURE T11_04-goal-found-no-plan GOAL take_seat: no applicable TO Plan
 #45 GOAL take_seat FAILED because #44
-#46 PLAN Courtesy: WHEN take_seat FAILED
+#46 PLAN Courtesy: WHEN take_seat FAILED IN director:RoyalBanquet
 #47 DO stand_by(wall)
 ```
 
@@ -286,7 +288,7 @@ WHEN yielded, FROM opponent:
 ```
 
 ```
-#212 PLAN Duelling: WHEN yielded
+#212 PLAN Duelling: WHEN yielded IN director:HonorDuel#1
 #213 GOAL strike DROPPED
 #214 DO salute
 ```
@@ -435,7 +437,7 @@ The game is played by a stand-in during a case, and each step tells it what to d
 - The game never names a Director. A `link` step reaches every running Director whose own Plot hears the item, and none that doesn't. `> cue link poison_drunk` reaches `director:Poisoning#1` while the poisoning runs; before it starts, nobody hears it, and it is dropped with no entry, as in a real run.
 - `*` reaches every receiver that uses the item: each Agent whose files list it, and `link` if any Director's Plot does, all within the one step. Its `script` entry lists the receivers reached, with `link` last when it went out on the link: `> cue * idle -> noble_1, noble_2, …`.
 - A step that names an Agent that is there but doesn't use the item is still sent, and the receiver writes the Target's warning for an unknown percept, as in a real run.
-- The game remembers the Facts it reported on the link and the Agents that left, and answers from them when a Director starts. `> fact link +…` steps written before `> start` send nothing: they set the Facts true when the run starts, so the first Director starts with them, and `LEARNED` doesn't fire for them.
+- The game remembers the Facts it reported on the link and the Agents that left, and answers from them when a Director starts. `> fact link +…` steps written before `> start` send nothing: they set the Facts true when the run starts, so the first Director starts with them, and `RECORDED` doesn't fire for them.
 - Action rules match game Actions by name and arguments, never by who sent them, and each replaces the previous rule for its pattern. An Action with a dotted External name is the Target's own code. It runs for real, and no rule holds it or makes it fail.
 - `> lose link` makes the Target write its lost-link entry. Every Director Action still in flight fails with the reason `no game link`, a paused clock starts again, and every later Director `DO` fails at once. `#! game link: none` in the header starts the run with no game on the link: the Target writes its entry at start, and every Director starts with no game Facts. Agents' bodies are never lost in a case.
 - A step runs once the run has settled: every running Plan has finished, waits in a `WAIT`, or waits on a held Action, and nothing is on its way. Then the step is played and its `script` entry written.

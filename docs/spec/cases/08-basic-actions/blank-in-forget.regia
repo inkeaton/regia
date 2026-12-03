@@ -1,0 +1,9 @@
+#! case: a blank in a plain FORGET is an error that suggests FORGET ALL
+#! rule: R08_01-unfilled-action-argument
+
+FACT hates(target)
+CUE calm
+
+PLAYBOOK Guest:
+    WHEN calm:
+        FORGET hates(?)                   #! error R08_01-unfilled-action-argument

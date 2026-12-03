@@ -1,0 +1,13 @@
+#! case: in SHIFT, % follows the whole amount; a % inside the Expression is misplaced
+#! rule: R15_17-misplaced-percent-sign
+
+MOOD sympathy
+GAME CUE insult_heard(amount)
+ACTION complain
+
+PLAYBOOK Noble:
+    WHEN insult_heard(?n):
+        SHIFT sympathy BY RANDOM(10, 20)%
+        SHIFT sympathy BY ?n * 10%                #! error R15_17-misplaced-percent-sign
+        SHIFT sympathy BY RANDOM(10%, 20%)        #! error R15_17-misplaced-percent-sign
+        DO complain

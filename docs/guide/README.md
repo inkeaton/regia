@@ -36,7 +36,7 @@ DURING arrival:
         DO open_doors
 
     WHEN took_seat, FROM Guest ?g:
-        LEARN seated(?g)
+        RECORD seated(?g)
         IF COUNT(seated(?)) >= COUNT(? PLAYS Guest):
             ENTER reception
 
@@ -176,7 +176,7 @@ flowchart LR
 | [04 Plans](04-plans.md) | 05, 06 | Trigger, Context and Body; the Trigger kinds; several Plans under one Trigger; `IF`; loops |
 | [05 Placeholders and Expressions](05-placeholders-and-expressions.md) | 03, 04 | Filling and using Placeholders, `?`, what is certainly filled, `LET`, Numbers and Expressions |
 | [06 Matching](06-matching.md) | 26 | Matches, Picks, `FOR EACH`, `COUNT` |
-| [07 Actions and time](07-actions-and-time.md) | 08, 12 | `LEARN`, `FORGET`, `UPDATE`, `PRINT`, Custom Actions, `WAIT`, `WAIT … UNTIL`, the Target's clock |
+| [07 Actions and time](07-actions-and-time.md) | 08, 12 | `RECORD`, `FORGET`, `FORGET ALL`, `UPDATE`, `PRINT`, Custom Actions, `WAIT`, `WAIT … UNTIL`, the Target's clock |
 | [08 Randomness](08-randomness.md) | 09, 21 | `RANDOMLY` and `OPTION`, Weights, `RANDOM`, random Picks, the seed |
 | [09 Goals and Failure](09-goals-and-failure.md) | 05, 11 | `PURSUE`, `DROP`, how a Pursuit ends, what fails a Plan, how Failure climbs, `FAIL`, Reasons, fallbacks |
 | [10 Messages](10-messages.md) | 07 | `TELL`, `ASK`, `SIGNAL`, recipients, `FROM`, delivery |
@@ -190,7 +190,7 @@ flowchart LR
 | [13 Subplots and Stagings](13-subplots-and-stagings.md) | 17 | `START SUBPLOT`, Plot parameters, several Stagings, `RUNNING`, Outcomes, `FINISHED`, `ENDED`, `DROP SUBPLOT` |
 | [14 When an Agent leaves](14-when-an-agent-leaves.md) | 19 | Leaving, `LEFT`, `EMPTIED`, what goes with a leaver and what the Director tidies |
 | [15 Interfaces](15-interfaces.md) | 38 | The Interface the Transpiler works out for a Playbook and a Plot, and the checks of one side against the other |
-| [16 Precedence and Labels](16-precedence-and-labels.md) | 13, 14 | Which Plan runs when several could: falling through, `PRECEDENCE`, `TIES`, Propensities, `SUITS`, `SHIFT`, the conflict report |
+| [16 Precedence and Labels](16-precedence-and-labels.md) | 13, 14 | Which Plan runs when several could: falling through, `PRECEDENCE`, the most recent, Propensities, `SUITS`, `SHIFT`, the conflict report |
 | [17 Instancing](17-instancing.md) | 21 | `.regin` files and layering, `ROOT`, `KIND`, `AGENT`, `LIKE`, setup lines, starting Propensities, `SEED`, Target settings |
 
 ### Part 4: the tools

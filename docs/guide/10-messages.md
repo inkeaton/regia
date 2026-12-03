@@ -58,7 +58,7 @@ TO vent:
 
 ```regia
 WHEN scandal(ME), FROM peer ?speaker:
-    SHIFT sympathy BY -0.2
+    SHIFT sympathy BY -20%
     TELL 50% OF peer wronged(ME, ?speaker)
     PURSUE resent(?speaker)
 ```
@@ -110,7 +110,7 @@ WHEN served(?dish), FROM waiter:
     GIVEN sated:
         DO push_away(?dish)
     ELSE:
-        LEARN on_plate(?dish)
+        RECORD on_plate(?dish)
 ```
 
 A Message arrives with its Sender, and a Trigger restricts or names it with `FROM`. Here `served` counts only if a `waiter` sent it. The showcase uses every form 1.5 has:
@@ -148,23 +148,23 @@ WHEN HonorDuel(?) FINISHED WITH duel_settled(?winner):
 
 [`playbooks/keeping_watch.regia`](../showcase/playbooks/keeping_watch.regia)
 ```regia
-WHEN on_duty LEARNED, FROM DIRECTOR:
+WHEN on_duty RECORDED, FROM DIRECTOR:
     DO salute
 ```
 
-`on_duty` is a Fact, so this `TELL` leaves something behind. The winner knows `on_duty` as if it had learned it by itself, and every `GIVEN on_duty` in `Keeping_watch` holds from here on.
+`on_duty` is a Fact, so this `TELL` leaves something behind. The winner knows `on_duty` as if it had recorded it by itself, and every `GIVEN on_duty` in `Keeping_watch` holds from here on.
 
-A told Fact becomes the receiver's own, and nothing remembers who told it. The Sender is seen once, by a `LEARNED` Trigger:
+A told Fact becomes the receiver's own, and nothing remembers who told it. The Sender is seen once, by a `RECORDED` Trigger:
 
 - The Plan runs only if the Fact is new. A knight has known `on_duty` since its Role setup, so a knight who wins a duel is told something it knows already, and doesn't salute again.
-- Only the first teller is heard. Two Agents telling the same Fact fire `LEARNED` once. Whether the Fact is new is decided when the Message arrives, not when the Plan runs.
+- Only the first teller is heard. Two Agents telling the same Fact fire `RECORDED` once. Whether the Fact is new is decided when the Message arrives, not when the Plan runs.
 - `FORGET on_duty` removes the Fact, however many Agents told it.
 
 The showcase's Agent-to-Agent Fact is `wronged`, told by the victim of gossip to half its peers:
 
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
-WHEN wronged(?victim, ?offender) LEARNED, FROM peer:
+WHEN wronged(?victim, ?offender) RECORDED, FROM peer:
     GIVEN grudge(?offender, ?):
         DO bow_to(?victim)
 ```
@@ -189,10 +189,10 @@ WHEN REMOVED:
 
 **Checks**
 
-- A Fact Trigger without `LEARNED` or `FORGOTTEN` → `R05_03-fact-trigger-without-kind`
+- A Fact Trigger without `RECORDED` or `FORGOTTEN` → `R05_03-fact-trigger-without-kind`
 - `FROM` on `FORGOTTEN` → `R05_05-from-on-forgotten` (nobody sends a forgetting)
 
-Spec: chapter 07. For `LEARNED` and `FROM`, chapter 05. For `REMOVED`, chapter 15.
+Spec: chapter 07. For `RECORDED` and `FROM`, chapter 05. For `REMOVED`, chapter 15.
 
 ## Asking for a Goal
 
@@ -238,7 +238,7 @@ sequenceDiagram
     Note over S: TO bring(?dish, ?place), FROM patron ?guest
     alt the kitchen has roast
         S->>G: TELL ?guest served(roast)
-        Note over G: LEARN on_plate(roast)
+        Note over G: RECORD on_plate(roast)
     else fetch fails WITH sold_out(roast)
         Note over S: WHEN bring(…) FAILED WITH sold_out(?dish)
         S->>G: TELL ?guest sold_out(roast)
@@ -271,7 +271,7 @@ WHEN duel_on, FROM DIRECTOR:
 [`plots/honor_duel.regia`](../showcase/plots/honor_duel.regia)
 ```regia
 WHEN wagered(?stake), FROM Spectator ?who:
-    LEARN wager(?who, ?stake)
+    RECORD wager(?who, ?stake)
 ```
 
 A Signal is a Cue sent to the Directors. It has no recipient: it goes to the Director of every Plot that currently gives the Agent the Playbook the `SIGNAL` is written in. `Wagering` is given by `HonorDuel`, so `wagered` reaches the duel's Director and not the banquet's. The Director handles it like any Cue, and `FROM` tells it which of its Roles the Sender plays.
@@ -310,10 +310,12 @@ Spec: chapter 07. For the Director's side, chapter 20; for what a Plot and a Pla
 
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
-WHEN hit, FROM opponent, SHIFTS aggressiveness BY 0.1:
+WHEN hit, FROM opponent:
     GIVEN stamina(?now) AND ?now > 1:
+        SHIFT aggressiveness BY 0.1
         UPDATE stamina(?now) TO stamina(?now - 1)
     GIVEN stamina(?now):
+        SHIFT aggressiveness BY 0.1
         FORGET stamina(?now)
         DO drop_sword
         TELL opponent yielded

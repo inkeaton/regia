@@ -21,7 +21,7 @@ Messages to and from a Role are in *Messages*. The Role setup, where most of the
 #@desc: A Guard's duty. A knight holds it next to NobleSocializing, and a duel's winner is given it too.
 PLAYBOOK Keeping_watch:
 
-    WHEN on_duty LEARNED, FROM DIRECTOR:
+    WHEN on_duty RECORDED, FROM DIRECTOR:
         DO salute
 
     WHEN scandal(?), FROM ?speaker:
@@ -249,7 +249,7 @@ Spec: chapter 15, *The whole Cast*. For the `CAST:` setup, chapter 16.
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
 WHEN scandal(ME), FROM peer ?speaker:
-    SHIFT sympathy BY -0.2
+    SHIFT sympathy BY -20%
     TELL 50% OF peer wronged(ME, ?speaker)
     PURSUE resent(?speaker)
 ```
@@ -266,7 +266,7 @@ A Role can be cut down to part of it, picked at random: `<Expression> OF <Role>`
 - No Agent is picked twice in one Statement. Counted picks from the same Role in one Statement come from one pool, without replacement; picks in different Statements are independent. A whole-Role Mapping in the same Statement still means the whole Role.
 - One pick per Statement, shared. With `ASSIGN Dining TO Guest, MAPPING 1 OF Servant AS waiter`, every Guest would have the same `waiter`. A separate pick for each receiving Agent can't be written; until it can, `ASK 1 OF waiter` picks afresh for each request.
 - The count is an Expression: a Number, a filled Placeholder, `RANDOM`, arithmetic. `%` follows it directly and is followed by `OF`: `50% OF Guest`, `?share% OF Guest`, `(?n * 10)% OF Guest`.
-- `%` means a share of a count and nothing else. `50%` is never a Value, and `0.5 OF Guest` is a count, rounded up to 1, not half.
+- Before `OF`, `%` means a share of a count. Its only other use is after a Propensity value, where `n%` is n/100 (*Placeholders and Expressions*). `50%` is never a Value of its own, and `0.5 OF Guest` is a count, rounded up to 1, not half.
 - The draw is covered by the run's seed (*Randomness*).
 
 Odd values follow the same rules as `WAIT` and `WEIGHT`:
@@ -292,7 +292,7 @@ A share of a Playbook Role counts against the Role without the sender: `50% OF p
 **Checks**
 
 - A count or share on `REMOVE`, after `PLAYS`, after `EXCEPT`, or on `EVERYONE` → `R15_06-misplaced-count-or-share`
-- A `%` not directly before `OF` → `R15_17-misplaced-percent-sign` (hint: `n% OF Role`)
+- A `%` neither directly before `OF` nor directly after a whole Propensity value → `R15_17-misplaced-percent-sign` (hint: a share is `n% OF Role`, a Propensity value `AT n%` or `BY n%`)
 - The retired `n PERCENT OF Role` → `R15_16-retired-percent` (hint: `n% OF Role`)
 - A count after `FROM` or `BY`, in a 1.5 build → `R01_09-later-regia-construct`
 - A count that isn't a Number → `T15_01-count-not-number` (Trace, Failure)
@@ -358,7 +358,7 @@ A Guest vents only at someone it resents who is at the table. `?foe PLAYS peer` 
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 WHEN took_seat, FROM Guest ?g:
-    LEARN seated(?g)
+    RECORD seated(?g)
     IF COUNT(seated(?)) >= COUNT(? PLAYS Guest):
         ENTER reception
 ```
@@ -399,7 +399,7 @@ It is still one Playbook on the Agent, with one set of Plans: a Guard who sees t
 | `SIGNAL` | every Director giving the Playbook |
 | `FROM DIRECTOR` | any of those Directors |
 | Local Facts and Goals | one set, shared by all the Givings |
-| Precedence | the best of the Playbook's positions |
+| Precedence | each Giving competes from its own place; the best counts, and among unordered ones the newest |
 
 So `SIGNAL culprit_seized(?who)` reaches the Director of `Poisoning`, which ends the Subplot with `poisoner_caught(?who)`, and the Director of `RoyalBanquet`, which rings the bell.
 
@@ -421,7 +421,7 @@ WHEN ASSIGNED:
 [`playbooks/duelling.regia`](../showcase/playbooks/duelling.regia)
 ```regia
 WHEN REMOVED:
-    FOR EACH stamina(?left): FORGET stamina(?left)
+    FORGET ALL stamina(?)
 ```
 
 A Playbook can set itself up and clean up after itself. `Dining` starts dinner as soon as it is given, so the Director doesn't have to ask for it. `Duelling` forgets the stamina of a finished duel, so the next duel starts clean.
@@ -554,7 +554,7 @@ A leaver's Givings go with it, without `REMOVED`. It drops out of every pick and
 
 ### Precedence and Labels
 
-An Agent holding several Playbooks runs one Plan per Trigger. Which one is decided by the Plots that gave them: `Keeping_watch OVER NobleSocializing ON scandal` in `RoyalBanquet`. A Playbook given twice ranks at the best of its positions. (*Precedence and Labels*)
+An Agent holding several Playbooks runs one Plan per Trigger. Which one is decided by the Plots that gave them, `Keeping_watch OVER NobleSocializing ON scandal` in `RoyalBanquet`, and where they write nothing, by `SUITS` and then by the order the Agent received them. A Playbook given twice competes from each Giving, and giving it again makes it the most recent. (*Precedence and Labels*)
 
 ### Interfaces
 

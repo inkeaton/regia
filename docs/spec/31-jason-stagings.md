@@ -11,7 +11,7 @@ Every Staging is **its own Jason agent** running its Plot's Director file (chapt
 A Staging is identified by **its Director's Jason agent name**. Nothing else names it.
 
 - Agents learn it from `[source]`, never from a message's arguments, so it can't be forged or go stale.
-- The Giving record therefore has **one column** for both: `regia_give` and `regia_take` no longer carry a Staging, and the record is `regia_given(Playbook, Director, Target, Rank, Bindings, Until)` (chapter 29).
+- The Giving record therefore has **one column** for both: `regia_give` and `regia_take` no longer carry a Staging, and the record is `regia_given(Playbook, Director, Target, Rank, Bindings, Until, Seq)` (chapter 29).
 - The cast copy is keyed by it: `regia_cast(Director, Role, Agent)`.
 - A `SIGNAL` goes to the `Director` of each Giving, which is its Staging (chapter 07).
 - `FROM DIRECTOR` (chapter 05) matches a Sender `D` when the Agent holds some `regia_holds(P, D, …)` (a Giving, or one in a closing's snapshot, chapter 29) for the Playbook whose Plan is being matched. It is read from the record, not from the name.
@@ -52,7 +52,7 @@ A Staging is identified by **its Director's Jason agent name**. Nothing else nam
 2. **Resolve the cast** (chapter 17): a whole-Role Mapping takes everyone in the parent's `regia_cast(Me, Role, _)` **now**; a counted pick picks at random, no Agent twice in one Statement (chapter 15). A Role with `EXCEPT` is read through `regia_reach` (chapter 30), so `MAPPING Guest EXCEPT ?offended, ?offender AS Spectator` leaves both duellists out of the snapshot. The result is a list `[cast(challenger, alice), cast(spectator, bob), …]`.
 3. **Create the child** with `.create_agent(Regia_director__honorDuel, "directors/HonorDuel.asl", [agentClass("regia.DirectorAgent")])`, and call the bound name `Child`.
 4. **Record it**: `+regia_child(Child, honorDuel, Args, Until)`. `Until` is `phase(feast)` for `START SUBPLOT …, UNTIL EXITED` in a `DURING feast` Plan, and `staging` otherwise, as for `regia_give` (chapter 29). Leaving the Phase ends the child (chapter 30, *`ENTER`*, step 3).
-5. **Send the start**: `.send(Child, achieve, regia_start([cast(…), …], Prefix, Args))`, where `Prefix` is the parent's `regia_rank_prefix` plus HonorDuel's level under this Plot (chapter 32).
+5. **Send the start**: take the next number `N` of the parent's `regia_start_seq`, then `.send(Child, achieve, regia_start([cast(…), …], Prefix, Args))`, where `Prefix` is the parent's `regia_rank_prefix` plus one step for this Staging, `st(honorDuel, N, Above)`: HonorDuel, its start number, and what ranks above HonorDuel in this Plot's table, its own Playbooks included (chapter 32). `N` is the Staging's age: of two Stagings the parent started, the larger `N` is more recent (chapter 13).
 
 The parent's Body carries on at once (chapter 17). It sends the child no game Facts: the child asks the game for them when it attaches (chapter 30, *Hearing the game*).
 
@@ -175,7 +175,7 @@ Chapter 29's per-Playbook `regia_take(p, all)` on ending is **replaced** by one 
 ```
 @regia_end_staging[atomic]
 +!regia_end_staging[source(D)]
-   <- // remove every regia_given(_, D, _, _, _, _), every regia_aside(_, D, _, _, _, _) and every regia_cast(D, _, _)
+   <- // remove every regia_given(_, D, _, _, _, _, _), every regia_aside(_, D, _, _, _, _, _) and every regia_cast(D, _, _)
       // the Playbooks whose last Giving went close, in one take step (chapter 29): their removed
       // regia_given go to the closing's snapshot, then regia.stop_playbook and regia_close
 ```

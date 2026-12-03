@@ -41,9 +41,9 @@ An Agent takes a Goal on in three ways:
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 ROLE Guest:
-    LEARN purse(RANDOM(5, 20))           # rolled for each Guest
-    LEARN craves(roast)
-    LEARN craves(pie)
+    RECORD purse(RANDOM(5, 20))          # rolled for each Guest
+    RECORD craves(roast)
+    RECORD craves(pie)
     PURSUE take_seat
 ```
 
@@ -89,7 +89,7 @@ TO fetch(?dish):
 ```regia
 TO fight, FROM DIRECTOR:
     DO draw_sword
-    LEARN stamina(3)
+    RECORD stamina(3)
     PURSUE strike, WITHOUT WAITING
 ```
 
@@ -118,12 +118,12 @@ WHEN ASSIGNED:
     ELSE:
         SIGNAL finished_eating           # not hungry tonight: nothing to count on
 
-WHEN hungry LEARNED:
+WHEN hungry RECORDED:
     GIVEN NOT sated AND NOT PURSUING have_dinner:
         PURSUE have_dinner, WITHOUT WAITING
 ```
 
-A Guest can be given `Dining` while hungry, and can learn `hungry` later. Both start dinner. A Guest who already dines when `hungry` is learned again doesn't start a second one, because the Context says so.
+A Guest can be given `Dining` while hungry, and can become hungry later. Both start dinner. A Guest who already dines when `hungry` is recorded again doesn't start a second one, because the Context says so.
 
 Every request starts a Pursuit: one run of the Goal by one Agent, from the request to its ending, with its own Sender. Nothing is ignored and nothing is joined. Two Guests who order pie from the same Servant give it two Pursuits of `bring`, and each pursues `fetch(pie)`: two Pursuits of the same Goal with the same arguments, each with its own recipe running, each ending by itself. Arguments say what is wanted, never which Pursuit is which.
 
@@ -210,7 +210,7 @@ Spec: chapter 08, *Dropping*. For a Playbook taken away, chapter 15.
 
 [`playbooks/dining.regia`](../showcase/playbooks/dining.regia)
 ```regia
-WHEN have_dinner REACHED: LEARN sated
+WHEN have_dinner REACHED: RECORD sated
 ```
 
 ```regia
@@ -225,7 +225,7 @@ A Pursuit ends in exactly one of three ways, and fires the Trigger for it. `ENDE
 | is dropped: by `DROP`, or by a drop of a Goal it waits on or that waits on it | `DROPPED`, then `ENDED` |
 | fails | `FAILED`, then `ENDED` |
 
-A Guest who eats its dinner learns `sated`, and then sends `finished_eating`. One whose dinner was dropped or failed sends it too. Cleanup that must run however the Goal ended is written once, under `ENDED`.
+A Guest who eats its dinner records `sated`, and then sends `finished_eating`. One whose dinner was dropped or failed sends it too. Cleanup that must run however the Goal ended is written once, under `ENDED`.
 
 - An ending Plan is told about the ending, and can't change it. By the time a `REACHED` Plan runs, the Body that waited on the Goal has already carried on; for `DROPPED` and `FAILED`, it has already stopped.
 - An ending Plan is not a recipe. If it fails, it stops with a Trace entry and nothing else fires, so endings can't loop.
@@ -244,7 +244,7 @@ WHEN take_seat ENDED: SIGNAL took_seat   # seated or standing, the Director coun
 
 **Checks**
 
-- A kind word that doesn't suit the item (`WHEN have_dinner LEARNED`) → `R05_04-wrong-trigger-kind`
+- A kind word that doesn't suit the item (`WHEN have_dinner RECORDED`) → `R05_04-wrong-trigger-kind`
 - `WITH` on `REACHED`, `DROPPED` or `ENDED` → `R11_05-with-on-wrong-trigger`
 - `BY` on a Goal's ending, or a Goal's ending in a Plot, in a 1.5 build → `R01_09-later-regia-construct`
 
@@ -273,11 +273,11 @@ A Plan fails when one of its Statements can't be carried out. `fetch` can fail i
 | a Weight, a Duration or a count of a Role isn't a Number | `WAIT RANDOM(1, 3) SECONDS` never fails: both ends are Numbers |
 | the Placeholder a `TELL` or `ASK` goes to doesn't hold an Agent | `TELL ?foe insulted`, if a grudge named a thing |
 
-The Plan stops at the failing Statement, and the rest of its Body doesn't run. Nothing is undone: Facts learned or forgotten stay that way, Messages sent stay sent, Actions done stay done, and Goals started `WITHOUT WAITING` keep going. A Servant whose `pick_up` is refused has still walked to the kitchen.
+The Plan stops at the failing Statement, and the rest of its Body doesn't run. Nothing is undone: Facts recorded or forgotten stay that way, Messages sent stay sent, Actions done stay done, and Goals started `WITHOUT WAITING` keep going. A Servant whose `pick_up` is refused has still walked to the kitchen.
 
 Some things that look like trouble are not Failures, and the Plan carries on:
 
-- learning a Fact already known, forgetting one that isn't, dropping a Goal that isn't pursued;
+- recording a Fact already known, forgetting one that isn't, dropping a Goal that isn't pursued;
 - a Random choice whose Weights are all 0;
 - a Message to an Agent that has left the Program;
 - a `WAIT … UNTIL` whose limit runs out. Nothing to do with time fails: there are no timeouts;
@@ -347,7 +347,7 @@ A waiting `WHEN` Plan fails in turn, too:
 [`playbooks/noble_socializing.regia`](../showcase/playbooks/noble_socializing.regia)
 ```regia
 WHEN scandal(ME), FROM peer ?speaker:
-    SHIFT sympathy BY -0.2
+    SHIFT sympathy BY -20%
     TELL 50% OF peer wronged(ME, ?speaker)
     PURSUE resent(?speaker)
 ```
@@ -421,7 +421,7 @@ When `bring` fails because the dish ran out, the Servant tells the Guest. When i
 - The `FAILED` Plans of one Playbook, with and without `WITH`, share one Trigger and are tried in written order; the first that matches runs. A plain `FAILED` above a `FAILED WITH` catches everything the second would.
 - A Plan reads the Reason, never the cause. Which Statement failed and how is in the Trace only.
 - `FROM` names whoever gave the Goal, as on the recipe. The Servant answers the Guest who ordered.
-- Labels go on it as on any Trigger: `WHEN have_dinner FAILED, SHIFTS sympathy BY -0.3:` sours a hungry Guest.
+- `SUITS` goes on it as on any Trigger, and a `SHIFT` first in its Body changes a Mood as the Plan starts: `SHIFT sympathy BY -0.3` sours a hungry Guest.
 
 **Checks**
 
@@ -437,7 +437,8 @@ Spec: chapter 11, *Reacting: `WHEN g FAILED`*. For `FROM` on an ending, chapter 
 ```regia
 WHEN have_dinner FAILED WITH no_food:
     PURSUE make_do, WITHOUT WAITING      # the fallback
-WHEN have_dinner FAILED, SHIFTS sympathy BY -0.3:
+WHEN have_dinner FAILED:
+    SHIFT sympathy BY -0.3
     DO complain
 
 WHEN have_dinner ENDED: SIGNAL finished_eating
@@ -486,7 +487,7 @@ A `FAILED` Plan only reacts. The Trace is the one place that says why. Every Fai
 #81 FAILURE T11_03-explicit-fail FAIL WITH sold_out(pie)
 #82 GOAL fetch(pie) FAILED because #81
 #83 GOAL bring(pie, seat_3) FAILED because #81
-#84 PLAN Serving: WHEN bring(pie, seat_3) FAILED WITH sold_out(pie)
+#84 PLAN Serving: WHEN bring(pie, seat_3) FAILED WITH sold_out(pie) IN director:RoyalBanquet
 #85 TELL noble_3 sold_out(pie)
 ```
 

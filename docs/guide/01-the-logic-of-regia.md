@@ -76,7 +76,7 @@ The parts of a Plan are in *Plans*, the names in *Vocabulary and files*, `TELL` 
 **Checks**
 
 - A Cue tested in a Context or an `IF` → `R05_02-cue-tested-in-condition`
-- `LEARN` or `FORGET` with a Cue or a Goal, `PURSUE` or `DROP` with a Fact or a Cue → `R08_02-wrong-kind-for-action`
+- `RECORD` or `FORGET` with a Cue or a Goal, `PURSUE` or `DROP` with a Fact or a Cue → `R08_02-wrong-kind-for-action`
 - A Director Statement in a Playbook (`ASSIGN`, `ENTER`, …) → `R15_07-director-statement-in-playbook`
 - A Goal pursued, asked or declared with no `TO` Plan anywhere in the Program → `R11_01-goal-without-plan` (warning)
 
@@ -95,14 +95,14 @@ PLOT RoyalBanquet:
         PURSUE take_seat
     #@desc: Everyone invited to the table. A knight is a Guest and a Guard at once.
     ROLE Guest:
-        LEARN purse(RANDOM(5, 20))           # rolled for each Guest
-        LEARN craves(roast)
-        LEARN craves(pie)
+        RECORD purse(RANDOM(5, 20))          # rolled for each Guest
+        RECORD craves(roast)
+        RECORD craves(pie)
         PURSUE take_seat
     ROLE Servant
     ROLE Guard:
         ASSIGN Keeping_watch
-        LEARN on_duty
+        RECORD on_duty
 ```
 
 A Plot describes a story. It starts by naming its Roles, the classes of Agents that take part: `Host`, `Guest`, `Servant`, `Guard`. A Role says nothing about how many Agents play it or what they are called. No Plan names a single Agent.
@@ -115,14 +115,14 @@ The setup speaks for the Director. Its Facts arrive told by the Director, its Go
 
 - The setup's Statements are the same for every Agent of the Role, and worked out for each: `RANDOM(5, 20)` is rolled once per Guest.
 - `CAST:` runs first, then each Role's setup in the order written. The Host's `PURSUE take_seat` finds its recipe because `Courtesy` is already given.
-- A setup holds `ASSIGN`, `LEARN` and `PURSUE` only. It has no Context and can't fail.
+- A setup holds `ASSIGN`, `RECORD` and `PURSUE` only. It has no Context and can't fail.
 - An Agent can play several Roles. A knight is a Guest and a Guard: it gets both setups, and `Courtesy` only once.
 
 Setups are in *Plots and Directors*, and Roles, `CAST` and binding by name in *Playbooks and Roles*.
 
 **Checks**
 
-- A Statement other than `ASSIGN`, `LEARN` or `PURSUE` in a setup → `R16_02-wrong-statement-in-setup`
+- A Statement other than `ASSIGN`, `RECORD` or `PURSUE` in a setup → `R16_02-wrong-statement-in-setup`
 - A Block on a Playbook's `ROLE` → `R16_01-block-on-playbook-role`
 - A Playbook Role left unfilled, with no `MAPPING` and no Plot Role of the same name → `R15_03-unfilled-receiving-role` (hint: a `MAPPING`)
 - A Role name used as a Value → `R03_03-role-as-value` (hint: `FROM Role ?x`)
@@ -193,7 +193,7 @@ DURING arrival:
         DO open_doors
 
     WHEN took_seat, FROM Guest ?g:
-        LEARN seated(?g)
+        RECORD seated(?g)
         IF COUNT(seated(?)) >= COUNT(? PLAYS Guest):
             ENTER reception
 
@@ -260,7 +260,7 @@ AGENT king, PLAYS Host
 
 KIND noble, PLAYS Guest:
     COUNT 6
-    bravery AT RANDOM(0.2, 0.8)
+    bravery AT RANDOM(-0.6, 0.6)
     sympathy AT RANDOM(0, 0.8)
     aggressiveness AT RANDOM(-0.4, 0.4)
 ```

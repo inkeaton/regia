@@ -43,7 +43,7 @@ WHEN tired:
 - A Pick chooses among the Matches of the **whole condition**, not of one Fact.
 - A Pick changes **whether** the condition holds only when it leaves no Match to use: a ranked Placeholder that is never a Number (below), or Weights that are all 0 (below). Otherwise the condition holds when at least one Match exists, and first-match-wins between sibling `GIVEN`s (chapter 06) is unaffected.
 - **Ties** in `HIGHEST`/`LOWEST` are unspecified, like the default. Adding `RANDOMLY` breaks them at random. `HIGHEST` together with `LOWEST` is an error, and so is a clause written twice.
-- The clauses come in any order and mix freely with a `SHIFTS` Label on a `GIVEN` (chapter 14): `GIVEN hates(?x, ?h), HIGHEST ?h, SHIFTS anger BY 0.1:`.
+- The clauses come in any order: `GIVEN hates(?x, ?h), RANDOMLY, HIGHEST ?h:`.
 
 ### The ranked Placeholder
 
@@ -63,7 +63,6 @@ WHEN insulted:
 - `, WEIGHT <Expression>` picks one Match at random, each Match as likely as its Weight compared with the sum of all of them: the Weights of a Random choice (chapter 09), with Matches in the place of Options.
 - The Weight is **worked out once per Match**, with the Placeholders the condition fills in that Match, and with any certainly-filled Placeholder from before it as a fixed value. `WEIGHT ?size * 2` and `WEIGHT 10 - ?distance` are both fine.
 - It stands alone. Next to `HIGHEST`, `LOWEST` or `RANDOMLY` it is an error (`R26_01-conflicting-pick-clauses`): it is already a random Pick, and it ranks nothing.
-- It mixes with Labels like the other Picks: `GIVEN grudge(?foe, ?size), WEIGHT ?size, SHIFTS anger BY 0.1:`.
 - **Wrong Weights** follow chapter 09. A negative Weight counts as 0. If **every Match weighs 0** (or less), the condition is treated as having **no Match**: a `GIVEN` doesn't apply and an `IF` goes on to its `ELSE IF` or `ELSE`. The Trace records it (`T26_01-all-pick-weights-zero`), as an entry and not a warning.
 - A Weight that **isn't a Number**: on a `GIVEN`, that Match is left out, as a comparison with a non-Number is false in a Context (chapter 04). On a Body `IF` or `ELSE IF`, it fails the Plan (`T09_01-weight-not-number`), as a Weight in a Body does.
 
@@ -97,14 +96,14 @@ WHEN party_over:
 
 ### Forgetting everything that matches
 
-A blank in a Basic Action is still an error (chapter 08). Changing every match is written with `FOR EACH`, and the error message suggests it:
+Forgetting every Fact that matches is a Statement of its own, `FORGET ALL` (chapter 08). Any other change to every match is written with `FOR EACH`, and the error on a blank in a Basic Action suggests it:
 
 ```regia
-FOR EACH hates(?x): FORGET hates(?x)
+FORGET ALL hates(?)
 FOR EACH avenge(?who): DROP avenge(?who)
 ```
 
-Each `FORGET` is its own change, so each fires its own `FORGOTTEN` Triggers. The same holds for `DROP` and `DROPPED`.
+Each removed Fact and each `DROP` is its own change, so each fires its own `FORGOTTEN` or `DROPPED` Triggers. `FOR EACH hates(?x): FORGET hates(?x)` stays valid and does what `FORGET ALL hates(?)` does.
 
 ## `COUNT`
 
@@ -177,7 +176,7 @@ Decided in the ticket *The Regia 1.5 cut* (`.scratch/regia-revision/issues/22-th
 
 ## Not decided here
 
-- Ranking by more than one value, an ordered `FOR EACH`, and `FORGET EVERY …` shorthand: post-2.0 (map's Out of scope).
+- Ranking by more than one value and an ordered `FOR EACH`: post-2.0 (map's Out of scope). The forgetting shorthand came forward to 1.5 as `FORGET ALL` (chapter 08).
 - `WHILE` and counted loops: post-2.0. `FOR EACH` is the only repetition construct in 2.0. Repeating "until the plate is empty" is a recipe that ends with `PURSUE g, WITHOUT WAITING` (chapter 08).
 - Ties in a bare `HIGHEST`/`LOWEST` stay unspecified with no warning: leaving them open can be meant, for example when no two values can be equal.
 - Counting a Role's Agents and testing who plays a Role: `PLAYS`, chapter 15. It takes Picks, `FOR EACH` and `COUNT` like any condition.

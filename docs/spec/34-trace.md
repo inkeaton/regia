@@ -13,16 +13,16 @@ Every entry has a **kind**:
 | `run` | the run starts (with its Entry and random seed) and ends |
 | `action` | a Custom Action (`DO`) is sent, and again when its outcome comes back or it is called off (linked by `of`) |
 | `time` | a `WAIT … UNTIL` ends, met or timed out, with `waited`, the milliseconds it waited; the game pauses or resumes the clock (chapter 12) |
-| `message` | a `TELL`, `ASK` or `SIGNAL` is **sent**, a setup's `LEARN` and `PURSUE` included (they are a `TELL` and an `ASK` from the Director, chapter 16). A send that is dropped (the recipient left, chapter 19) is a `message` entry at warning level |
+| `message` | a `TELL`, `ASK` or `SIGNAL` is **sent**, a setup's `RECORD` and `PURSUE` included (they are a `TELL` and an `ASK` from the Director, chapter 16). A send that is dropped (the recipient left, chapter 19) is a `message` entry at warning level |
 | `plan` | a Plan is chosen to run: the Block, the values of its Placeholders, and, when it had rivals, how it won and over whom (*Why a Plan ran*, below). Also when a waiting Plan is stopped by a drop or fails in turn (below) |
 | `unheard` | something arrived or was reached and no Plan ran for it (*What didn't run*, below) |
 | `goal` | a Pursuit starts (with its Sender, if any), and again when it is reached, dropped or failed (linked by `of`) |
-| `fact` | an Agent or a Director learns or forgets a Fact: its own `LEARN`/`FORGET`/`UPDATE`, a Fact told to it, a game Fact, and, for a Director, each Fact it starts with from the game |
+| `fact` | an Agent or a Director records or forgets a Fact: its own `RECORD`/`FORGET`/`UPDATE` (one entry per Fact a `FORGET ALL` removes), a Fact told to it, a game Fact, and, for a Director, each Fact it starts with from the game |
 | `phase` | a Director enters its initial Phase, or changes Phase with the Trigger that caused it |
 | `staging` | a Staging starts (with its cast) or ends (with how it ended) |
 | `giving` | an Agent receives or loses one Giving of a Playbook |
 | `cast` | an Agent joins or leaves the Program, or starts with its Propensity values |
-| `mood` | a Mood changes: by a `SHIFT` Statement, or by a `SHIFTS` Label when its Plan is chosen (chapter 14) |
+| `mood` | a Mood changes, by a `SHIFT` Statement (chapter 14) |
 | `count` | a Quota counts a Signal, or its count becomes active while its Role is smaller than its quantity (chapter 18) |
 | `failure` | the cause of a Failure (below) |
 | `warning` | a runtime warning: the Plan carries on |
@@ -31,7 +31,7 @@ Every entry has a **kind**:
 - **Receiving a Message has no kind of its own.** It shows as the receiver's `plan` entry (an `ASK`, or a `TELL` with a `WHEN` Plan) or `fact` entry (a told Fact).
 - **Game percepts** (Facts and Cues from the game) have no kind of their own either. They show as the Plans they trigger and, for Facts, as `fact` entries. A percept no Plan takes leaves no entry: the game sends far more than a Program listens to.
 - **Givings are written by the Agent that holds them**, one entry per Giving: a setup Giving, one set aside by `REMOVE … FROM Role ?who` (a `TAKE`) and one given back (a `GIVE`) included. An Agent that already held the Playbook through another Giving still writes it. The Director that made a Giving doesn't write it: it doesn't know who received it.
-- **A Staging's start** writes, in order: the `staging` entry, the `phase` entry for its initial Phase (none for a Plot without Phases), a `fact` entry for each game Fact its Director starts with (`LEARNED` doesn't fire for them, chapter 19), then the setups' entries.
+- **A Staging's start** writes, in order: the `staging` entry, the `phase` entry for its initial Phase (none for a Plot without Phases), a `fact` entry for each game Fact its Director starts with (`RECORDED` doesn't fire for them, chapter 19), then the setups' entries.
 
 ### What didn't run
 
@@ -53,14 +53,14 @@ A Plan's `plan` entry is written **when the Plan is chosen**, before its first S
 
 | Field | Meaning |
 | --- | --- |
-| `by` | what decided: `SUITS` (fit, chapter 14), `PRECEDENCE` (chapter 13), `NAME` (name order, chapter 13), or `DEFAULT` (a default gave way, chapter 13) |
-| `over` | the candidates it beat, each named as a `plan` entry names its Block (below) |
+| `by` | what decided: `SUITS` (the Selection function, chapter 14), `PRECEDENCE` (chapter 13), `RECENCY` (the most recent, chapter 13), or `DEFAULT` (a default gave way, chapter 13) |
+| `over` | the candidates it beat, each named as a `plan` entry names its Block (below), with its `in` |
 
 - A Plan with no rival has neither field.
 - A Plan that lost writes no entry of its own. It is read in the winner's `over`.
 - **`GIVEN` and `ELSE` are not rivals.** `GIVEN` siblings never compete (chapter 13): the first that holds runs, and the entry shows ` GIVEN <context>` or ` ELSE`. Whether a later sibling would also have held is never tested.
-- A `SUITS` choice also carries `fits`: the fit the Target reported for each alternative.
-- A `SHIFTS` Label's `mood` entries come right after the `plan` entry, `plan:` that entry.
+- **`SUITS`** means the Selection function chose: among one Playbook's Suits alternatives, or among unordered candidates of several Playbooks (chapter 13). It also carries `fits`: the fit the Target reported for each candidate that went to the Selection function, an unlabelled (neutral) one included. It is one number per candidate whatever the Label's forms: a bound (`ABOVE`, `BELOW`, chapter 14) changes how the Target computes it, not the entry. When the best fits are equal and recency breaks the tie, `by` is still `SUITS`: the equal `fits` show the tie, and the most recent of them won. `RECENCY` is used only when no candidate carried `SUITS`.
+- **`in`**: an Agent's Plan names the Staging whose Giving it ran from, by its Director's name (`in: director:HonorDuel#2`), and so does each candidate in `over`. A Playbook held from two Stagings is otherwise ambiguous, and with it a `RECENCY` choice can be read back from the Trace alone: candidates in one Staging by the order of the Agent's `giving` entries, candidates in different Stagings by the `staging` entries' `parent` and `start`. A Director's Plan has no `in`.
 - The Block is named by its **owner** (the Playbook for an Agent, the Phase or `DURING PLOT` for a Director), its Trigger, and its `GIVEN` Context or `ELSE`. Two Blocks that still read alike are told apart by `at`.
 - A firing of a Quota completed by a departure adds `departure: true` (chapter 18).
 
@@ -91,10 +91,10 @@ plus the fields of its kind:
 | `goal` | `goal`, `event: pursued \| reached \| dropped \| failed`, `sender` (on `pursued`, when there is one), `of`, `because` |
 | `fact` | `change: + \| -`, `fact`, `from` when told |
 | `phase` | `from` (absent for the initial Phase), `to`, `plan` (the `seq` of the `plan` entry of the Plan that ran the `ENTER`) |
-| `staging` | `event: started \| ended`, `plot`, `args`, `cast` (a list of `agent`, `roles`, and `also_in` when there is one), `how: outcome \| bare \| by_parent`, `outcome` |
+| `staging` | `event: started \| ended`, `plot`, `args`, `cast` (a list of `agent`, `roles`, and `also_in` when there is one), `parent` and `start` (on `started`, for a Subplot: the parent Director's name and the order it started this Staging in, counted by the parent, chapter 13), `how: outcome \| bare \| by_parent`, `outcome` |
 | `giving` | `event: give \| take`, `playbook`, `agent`, `role` (the giving Plot's Role; absent for a Giving to one Agent), `staging` (the giving Director's name), `until` (the Phase, for a Giving tied to one) |
 | `cast` | `event: joined \| left \| temper`, `agent`, `roles`, `values` (each Propensity with its value) |
-| `mood` | `mood`, `old`, `new`, and `by: shift` for the Statement or `plan: <seq>` for a Label |
+| `mood` | `mood`, `old`, `new`, and `by: shift` |
 | `count` | `quota`, `have`, `need`, `short: true` when its Role is smaller than its quantity |
 | `failure` | `what` (the Statement or Goal, as written), `reason` when there is one |
 | `warning` | `what`, and whatever its code's chapter names |
@@ -164,15 +164,15 @@ Every entry is also shown as one line of text, the **console line**, as it is wr
 | `action` | `DO <action>` when sent; `DO <action> DONE` / `FAILED` / `REFUSED` when its outcome comes back, with the game's reason if it gave one; `DO <action> CANCELLED` when its Plan stopped first (chapter 37) |
 | `time` | `WAIT UNTIL <condition> MET`, `WAIT UNTIL <condition> TIMED OUT`, `CLOCK PAUSED`, `CLOCK RESUMED` |
 | `message` | `TELL <to> <fact>`, `ASK <to> TO <goal>`, `SIGNAL <cue> TO <director>, …`, prefixed `DROPPED` when dropped. A Director whose Staging had ended is followed by ` ENDED`, at level `info`: `SIGNAL finished_eating TO director:RoyalBanquet, director:HonorDuel#1 ENDED` |
-| `plan` | `PLAN <owner>: <trigger>`, then ` GIVEN <context>` or ` ELSE` when the Block has one, then ` OVER <block>, … BY <how>` when it had rivals, and ` ON DEPARTURE` for a Quota completed by a departure. `PLAN Courtly: WHEN insulted(gawain) GIVEN hates(gawain) OVER Rude: WHEN insulted(gawain) BY PRECEDENCE`, `PLAN Alarm: WHEN ENTERED`. A waiting Plan stopped or failed in turn: `PLAN <block> STOPPED because #<seq>`, `PLAN <block> FAILED because #<seq>` |
+| `plan` | `PLAN <owner>: <trigger>`, then ` GIVEN <context>` or ` ELSE` when the Block has one, then ` IN <director>` for an Agent's Plan, then ` OVER <block> IN <director>, … BY <how>` when it had rivals, and ` ON DEPARTURE` for a Quota completed by a departure. `PLAN Courtly: WHEN insulted(gawain) GIVEN hates(gawain) IN director:RoyalBanquet#1 OVER Rude: WHEN insulted(gawain) IN director:RoyalBanquet#1 BY PRECEDENCE`, `PLAN Alarm: WHEN ENTERED`. A waiting Plan stopped or failed in turn: `PLAN <block> STOPPED because #<seq>`, `PLAN <block> FAILED because #<seq>` |
 | `unheard` | `UNHEARD <code> <what>`. `T38_02-ending-found-no-plan`: `UNHEARD T38_02-ending-found-no-plan HonorDuel(gawain) FINISHED WITH conceded IN betting` |
 | `goal` | `GOAL <goal> PURSUED` / `REACHED` / `DROPPED` / `FAILED`, with ` because #<seq>` when it ended in turn |
 | `fact` | `FACT +<fact>`, `FACT -<fact>`, with `FROM <agent>` when told |
 | `phase` | `PHASE <old> -> <new> ON <trigger>`, where `<trigger>` is the Trigger of the Plan that ran the `ENTER`, as its `plan` entry writes it: `ON WHEN handkerchief_dropped`, `ON AFTER 2 MINUTES`, `ON ENTERED`. `PHASE -> <initial>` when a Staging starts |
-| `staging` | `STAGING <plot>(<args>) STARTED <cast>`; `STAGING <plot>(<args>) FINISHED WITH <outcome>`, `… FINISHED` when it ended itself with no Outcome, `… ENDED BY PARENT`. An Agent of the cast that already plays in another running Staging of the same Plot is followed by `ALSO IN #<n>`, the other Staging's number (chapter 17) |
+| `staging` | `STAGING <plot>(<args>) STARTED <cast>`, followed for a Subplot by ` BY <parent> #<start>`: `STAGING HonorDuel(gawain, percival) STARTED … BY director:RoyalBanquet#1 #3`; `STAGING <plot>(<args>) FINISHED WITH <outcome>`, `… FINISHED` when it ended itself with no Outcome, `… ENDED BY PARENT`. An Agent of the cast that already plays in another running Staging of the same Plot is followed by `ALSO IN #<n>`, the other Staging's number (chapter 17) |
 | `giving` | `GIVE <playbook> TO <agent> AS <role> IN <director>`, `TAKE <playbook> FROM <agent> IN <director>`. A Giving to one Agent has no ` AS <role>`. A Giving tied to a Phase adds ` UNTIL <phase> EXITED`. `GIVE Spectating TO noble_1 AS Spectator IN director:HonorDuel#2` |
 | `cast` | `JOINED <agent> AS <roles>`, `LEFT <agent>`, `TEMPER <agent> <propensity> <value> …` |
-| `mood` | `MOOD <mood> <old> -> <new> BY SHIFT` for the Statement, `MOOD <mood> <old> -> <new> BY <owner>: <trigger>` for a Label |
+| `mood` | `MOOD <mood> <old> -> <new> BY SHIFT` |
 | `count` | `COUNT <quota> <have>/<need>` when a Signal is counted, `COUNT <quota> SHORT <role size>/<need>` when the count becomes active while its Role is smaller than its quantity |
 | `failure` | `FAILURE <code> <what>` |
 | `warning` | `WARNING <code> <what>` |
@@ -209,7 +209,7 @@ Lines starting with `>` are **script steps**. The game is played by a stand-in d
 - **The game never names a Director.** A `link` step reaches every running Director whose own Plot hears the item, and none that doesn't. One that no running Director hears is dropped with no entry, as in a real run: game percepts nobody takes leave none. It isn't a case error, since the game doesn't know which Stagings are running.
 - **`*` reaches every receiver that uses the item**: each Agent whose files list that Cue or Fact, and `link` if any Director's Plot lists it, all within the one step. A body that doesn't use it is skipped, so `*` never causes `T28_01-unknown-game-name`. A step with no receiver is a case error.
 - **Naming an Agent the run doesn't have** (one that never existed, or one that has left) is a case error. The case is wrong, so nothing is sent, the run stops, and nothing is matched. Naming an Agent that is there but doesn't use the item still sends the step, and the receiver writes `T28_01-unknown-game-name` as in a real run. A `link` step, or a `*` step that would reach the link, after `> lose link` or in a case with no game link (below) is a case error too.
-- **The game's state.** The game remembers the Facts it has reported to the Directors and the Agents that have left, and answers from them when a Director starts (the Target's state request, chapter 37). **`> fact link ±…` steps written before `> start`** send nothing: they set the Facts true when the run starts, so the first Director starts with them, and `LEARNED` doesn't fire for them (chapter 19). Any other step before `> start` is a case error.
+- **The game's state.** The game remembers the Facts it has reported to the Directors and the Agents that have left, and answers from them when a Director starts (the Target's state request, chapter 37). **`> fact link ±…` steps written before `> start`** send nothing: they set the Facts true when the run starts, so the first Director starts with them, and `RECORDED` doesn't fire for them (chapter 19). Any other step before `> start` is a case error.
 - **A lost link.** `> lose link` closes the connection: the Target writes its lost-link entry (`T28_03-game-link-lost`), every Director Action still in flight fails with the reason `no game link`, a paused clock starts again, and every later Director `DO` fails at once (chapter 37). `#! game link: none` in the header starts the run with nothing on the game's side of the link, so the Target writes `T28_02-game-link-connect-failed` at start, and every Director starts with no game Facts. Agents' bodies are never lost in a case.
 - **Actions are done at once by default.** A case makes one fail with `action fails` or `action refused`, and holds one open with `action holds` to test what happens while a `DO` waits, or after a `DO … , WITHOUT WAITING` has moved on. Each standing rule replaces the previous one for its pattern.
 - **The rules script the game's side only.** They match game Actions. An Action with a dotted External name is the Target's own code (chapter 10), part of what the case tests: it runs for real, and no rule holds it or makes it fail.
@@ -249,6 +249,7 @@ guard_1: GOAL chase(thief_1) FAILED
 A behaviour case passes when the run's Trace matches its expected lines:
 
 - **The `>` steps are barriers.** Expected lines between two steps match entries written between those two `script` entries. That's the only order between different Agents.
+- **`over` is a set.** The rivals after `OVER` match in any order: the language doesn't fix the order a Target lists them in. Decided in the ticket *Behaviour cases for recency* (`.scratch/priority-recency/issues/08-behaviour-cases-for-recency.md`).
 - **Per Agent, in order, extras allowed.** Between two steps, each Agent's expected lines must appear among its entries in that order. Other entries in between (`plan`, `fact`, `goal` …) are allowed, so a case only states what its rule is about.
 - **Every Failure and warning must be expected.** A `failure` or `warning` entry that the case doesn't list fails the case. An unexpected Failure is never silently ignored: its cause is a `failure` entry. The `error`-level `goal` and `plan` entries of the levels that failed in turn may go unlisted, like any other extra. An `unheard` entry is `info`, and like any other may go unlisted.
 - **`#! exactly`** in the header turns off extras: every entry except `run` and `script` must be listed.

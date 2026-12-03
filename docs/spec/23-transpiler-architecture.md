@@ -15,7 +15,7 @@ text ─lex─▶ tokens ─parse─▶ lossless tree ─(typed accessors)─▶
 1. **Lex.** One file's text becomes tokens, plus lexical diagnostics: whitespace and comments kept as tokens, INDENT/DEDENT from an indent stack (ADR 0010). It is two functions, *scan* and *layout* (below).
 2. **Parse.** Tokens become a lossless tree (rowan, behind the core's `syntax` module, chapter 22), plus syntax diagnostics. It is the *parser* and then the *tree builder* (below). Each file is parsed on its own. The parser always produces a tree, even for broken text.
 3. **Typed accessors.** Hand-written typed wrappers over tree nodes (`Plot`, `WhenBlock`, `AssignStmt`, …), in the rust-analyzer style. They are the AST: **there is no separate owned AST.** They still describe one file, and only its shape: `AssignStmt::playbook()` gives the name `Brawling` as text, not the Playbook it means.
-4. **Model build.** The accessors of every file in the Program become one **Model** (below). Imports, the flat namespace, kinds and parameter counts (ADR 0006), Role Mappings, precedence ranks (chapter 13) and Instancing are resolved here, with diagnostics for what can't enter the Model as written.
+4. **Model build.** The accessors of every file in the Program become one **Model** (below). Imports, the flat namespace, kinds and parameter counts (ADR 0006), Role Mappings, precedence (what ranks above each member of a Plot's table, per item, chapter 13) and Instancing are resolved here, with diagnostics for what can't enter the Model as written.
 5. **Validate.** Checks on what the built Model means run on it and produce diagnostics: one Plan's flow, absence checks, the whole Program, the Target's own checks.
 6. **Emit.** A Target turns the Model into output files (below).
 
@@ -92,7 +92,7 @@ Stmt::Assign {
 }
 ```
 
-- **Resolved, not desugared.** The Model keeps the constructs the designer wrote: a Role setup stays a Role setup. What it adds is resolution: names point to their declarations, implicit Mappings are filled in, precedence ranks are computed. Turning sugar into Target mechanics (Role setup as Director messages, Quota counts as generated Facts) is each Target's job at emit, since Targets may lower differently (chapter 6's ASL notes).
+- **Resolved, not desugared.** The Model keeps the constructs the designer wrote: a Role setup stays a Role setup. What it adds is resolution: names point to their declarations, implicit Mappings are filled in, and what ranks above each member of a Plot's precedence table is computed, per item. Turning sugar into Target mechanics (Role setup as Director messages, Quota counts as generated Facts) is each Target's job at emit, since Targets may lower differently (chapter 6's ASL notes).
 - **Rebuilt in full** on every change, debounced, like the full reparse in chapter 22. There is no incremental engine (such as salsa). The development effort checks a performance budget together with the parse budget.
 - **Best effort on broken code.** Constructs inside Error nodes are skipped, and the rest of the Model is still built, so the graph and the other diagnostics stay available while the user types.
 
@@ -105,7 +105,7 @@ One function takes the parsed file set and an Entry, and returns the Model and i
 1. **Reach.** Follow the imports, giving each file the set of files it can see.
 2. **Collect.** Give every declaration its id: names, kinds, parameter counts, Roles, Phases and Local Vocabulary. No Plan is visited.
 3. **Resolve.** Visit the bodies and turn names into ids. Implicit Mappings are filled in here, since every Role is known. A Plan's Trigger is resolved before its Body.
-4. **Whole Program.** Instancing overrides and the Root Plot, then precedence ranks.
+4. **Whole Program.** Instancing overrides and the Root Plot, then precedence: each Plot's relations and defaults, chained, per item.
 
 **Ids and names**
 
@@ -195,7 +195,7 @@ A check belongs to the first pass that has everything it reads:
 | --- | --- | --- |
 | Lex | the characters of one line | the codes listed under *What the lexer hands to the parser* |
 | Parse | the tokens of one construct, not where it sits | grammar errors, retired spellings, `R01_09-later-regia-construct` where the tokens show it, `R02_03-detached-doc-comment` and `R02_04-allow-names-error` on the finished tree |
-| Model build | where a construct sits, and what its names mean | what can't enter the Model as written: a misplaced construct (`R15_08-misused-assigned-or-removed`, `R17_14-running-in-playbook`, `R03_09-me-in-plot`), a name that leads nowhere or to the wrong kind or count (`R10_04-name-out-of-scope`, `R03_01-wrong-argument-count`), duplicates (`R10_05-conflicting-redeclaration`), import faults, a precedence cycle (`R13_01-precedence-cycle`, since ranks can't be computed), the late `R01_09-later-regia-construct`, `R21_04-missing-or-wrong-root` |
+| Model build | where a construct sits, and what its names mean | what can't enter the Model as written: a misplaced construct (`R15_08-misused-assigned-or-removed`, `R17_14-running-in-playbook`, `R03_09-me-in-plot`), a name that leads nowhere or to the wrong kind or count (`R10_04-name-out-of-scope`, `R03_01-wrong-argument-count`), duplicates (`R10_05-conflicting-redeclaration`), import faults, a precedence cycle (`R13_01-precedence-cycle`, since the order can't be computed), the late `R01_09-later-regia-construct`, `R21_04-missing-or-wrong-root` |
 | Validate | the built Model | everything else: flow (`R03_04-unfilled-placeholder`, `R17_02-statement-after-end-plot`), absence checks (`R03_07-unused-placeholder`, `R38_07-cue-never-sent`), the whole Program, the Target's checks |
 
 A construct Model build reports is left out, and its names become unread (*From files to the Model*). So a check that "needs only one Plan", such as `R03_07-unused-placeholder`, still runs in Validate.
@@ -205,7 +205,7 @@ A construct Model build reports is left out, and its names become unread (*From 
 **The code** is a Rust enum with one variant per code. The enum alone gives each code's number, Code name and severity, so a check can't report a warning's code as an error, or print a name that isn't its number's. A message takes arguments and is written where the check reports. A test compares the enum with every chapter's *Transpiler checks*.
 
 - **Two severities**: an error stops the Build, a warning doesn't. There is no third. What used to be a note is either a warning (something written has no effect) or a line of a report (the language doing what it says, such as a default left out, chapter 13).
-- Codes follow chapter 27: `R`, the number (the defining chapter's two digits, `_`, the check's number in that chapter's `Transpiler checks` section), then `-` and the Code name. A code is printed whole, and the severity is always printed beside it (`warning[R13_05-competition-ordered-by-name]`), never read from it. The Conformance cases in `docs/spec/cases/` pin down which code each Program gets.
+- Codes follow chapter 27: `R`, the number (the defining chapter's two digits, `_`, the check's number in that chapter's `Transpiler checks` section), then `-` and the Code name. A code is printed whole, and the severity is always printed beside it (`warning[R13_06-relation-without-shared-trigger]`), never read from it. The Conformance cases in `docs/spec/cases/` pin down which code each Program gets.
 - Every pass collects diagnostics and none stops early, so all problems come back from one run.
 - Diagnostics are returned in one list, sorted by file and position. Exact duplicates (same code, same primary span) are removed.
 - **Cascades are prevented where they would start, never filtered afterwards**: a stray character is stepped over by the parser, a reference that leads nowhere is `None`, a broken construct is left out and its names are unread, a conflicted item is skipped. A Conformance case that shows a cascade is a bug in the check that made it.
@@ -289,7 +289,7 @@ regia explain <entry> interface <Playbook or Plot>
 - **`run`** starts the Build with the Target's runtime, which the CLI carries (for Jason: the MAS from the `.jcm`, with `regia-jason` on the class path, and every jar in the Project's `lib/` folder, chapter 35). The game connects as it always does. The writer never writes a class path.
 - **`lib/`** is where a Project keeps the Target's own code (chapter 10), already built: jars, for Jason. `run` and `test` put them on the class path. The CLI never compiles them, never reads them in `check` or `build`, and never copies them into a Build.
 - **`test`** runs cases in the format of chapter 27: check cases against their annotations, and behaviour cases against their `.trace` in test mode (chapter 35), with chapter 34's matching. It is how a writer keeps cases of their own, such as "the banquet reaches `farewell`". A folder is searched for cases.
-- **`explain`** prints reports that aren't Diagnostics. `precedence` is chapter 13's conflict report, with full stops, unreachable candidates and defaults left out. `interface` is chapter 38's inferred Interface of one Playbook or Plot. Both work on a `.regia` Entry too, with what can be known without a Root Plot.
+- **`explain`** prints reports that aren't Diagnostics. `precedence` is chapter 13's conflict report: the candidates by depth, the unordered groups and how each is decided, full stops, unreachable candidates and those that may be shadowed, and defaults left out. `interface` is chapter 38's inferred Interface of one Playbook or Plot. Both work on a `.regia` Entry too, with what can be known without a Root Plot.
 
 Options:
 
@@ -337,7 +337,7 @@ The Visual Editor talks to one stateful **Workspace** object held in WASM:
 | `semanticTokens(path)` | Semantic tokens for one file: each name coloured by what it resolves to (chapter 24). |
 | `graph(plot)` | The graph view of one Plot. |
 | `docs(path)` | The Docs page data of one file: its Plots, Playbooks and Vocabulary with their doc comments and Interfaces (chapter 25). |
-| `preview(operation)` | What an edit operation would do, before it is applied: for `rename`, the references, doc comments, file and name-order flips; for deleting a Phase, the Plans removed and the references left broken (chapter 25). |
+| `preview(operation)` | What an edit operation would do, before it is applied: for `rename`, the references, doc comments and file; for deleting a Phase, the Plans removed and the references left broken (chapter 25). |
 | `edit(operation)` | Text edits per file for one domain edit operation (chapter 22), including `moveFile(from, to)`, which rewrites every `IMPORT` affected by renaming or moving a file (chapter 24). |
 | `build(entry)` | The Target's output files for one Entry file, `.regin` or `.regia`. |
 | `report(entry, kind)` | The conflict report or an Interface, as `regia explain` prints it. |

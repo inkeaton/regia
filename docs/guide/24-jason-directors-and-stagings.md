@@ -88,8 +88,8 @@ Every Director hears the game for itself, through the one game link. `Poisoning`
 
 - Which Facts and Cues a Plot hears is known when the Build is written. Each Director file lists, as initial beliefs, `regia_hears(Plot, Name, Arity)` for its own Plot only: every Cue and Fact its Triggers and Contexts name. What its Subplots hear is theirs.
 - The game's Cue arrives as a `regia_cue` message and becomes the momentary event `+poison_drunk[source(percept)]`, with no belief kept. A game Fact arrives as `regia_fact` and becomes a `source(percept)` belief, or is removed with every source. The link translates External names into ours through the Director's own `regia_game` beliefs, as an Agent's body does.
-- `regia.DirectorAgent` takes these in with the same Java code as an Agent's `myHandleMsg`. No ASL plan is involved, so `WHEN e:`, `WHEN f LEARNED:` and `GIVEN f` behave as in an Agent, and a percept never looks like a Signal.
-- Facts the Director learned itself, with `LEARN`, are `source(self)` and stay its own. Facts belong to one Staging.
+- `regia.DirectorAgent` takes these in with the same Java code as an Agent's `myHandleMsg`. No ASL plan is involved, so `WHEN e:`, `WHEN f RECORDED:` and `GIVEN f` behave as in an Agent, and a percept never looks like a Signal.
+- Facts the Director recorded itself, with `RECORD`, are `source(self)` and stay its own. Facts belong to one Staging.
 - `WHEN poison_drunk:` has no `FROM`, so its plan has no Sender test: a Watchman's Signal of the same name would be heard too.
 
 ### Attaching
@@ -99,7 +99,7 @@ A Director attaches when it gets its start: a Subplot's on `regia_start`, the Ro
 1. Attaching makes the link send the game a state request, `regia_state`, naming the Facts this Director hears and the Agents of its starting cast.
 2. The game answers with `regia_state_result`: every instance of those Facts true now, and which of those Agents have already left. The game keeps no record of Stagings; it answers a question about its own state.
 3. The link delivers nothing else to the Director until that reply has gone through. Everything the game sends after the reply follows it on the socket, so no Fact change and no leave is missed or counted twice. The link buffers nothing.
-4. The reply's Facts are added as `source(percept)` beliefs without raising events, in Java. So `LEARNED` doesn't fire for what was already true when the Staging started.
+4. The reply's Facts are added as `source(percept)` beliefs without raising events, in Java. So `RECORDED` doesn't fire for what was already true when the Staging started.
 5. `!regia_attached(Left)` is posted. It drops the Agents of `Left` from the starting cast and runs `!regia_begin` (*Starting a Staging*, below).
 
 The Root is always the first to attach, since Subplots start only from a running Director, so its request is the first `regia_state` the game sees.
@@ -126,7 +126,7 @@ DURING arrival:
         DO open_doors
 
     WHEN took_seat, FROM Guest ?g:
-        LEARN seated(?g)
+        RECORD seated(?g)
         IF COUNT(seated(?)) >= COUNT(? PLAYS Guest):
             ENTER reception
 
@@ -235,7 +235,7 @@ Spec: chapter 30, *`AFTER`*. For `regia.wait` and Durations, chapter 39; for Pic
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 WHEN finished_eating, FROM Guest ?g:
-    LEARN finished(?g)
+    RECORD finished(?g)
     IF COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3:     # three Guests in four
         ENTER farewell
 
@@ -313,7 +313,7 @@ Spec: chapter 30, *`ENTER`*, *A `DO` in `EXITED`*. For the language's six steps,
 [`plots/royal_banquet.regia`](../showcase/plots/royal_banquet.regia)
 ```regia
 WHEN finished_eating, FROM Guest ?g:
-    LEARN finished(?g)
+    RECORD finished(?g)
     IF COUNT(finished(?)) * 4 >= COUNT(? PLAYS Guest) * 3:     # three Guests in four
         ENTER farewell
 ```
@@ -408,7 +408,7 @@ Starting Agents are never reported as joins. Starting is not joining.
 2. Resolve the cast. A whole-Role Mapping takes everyone in the parent's `regia_cast` now. A counted pick draws at random, no Agent twice in one Statement. A Role with `EXCEPT` is read through `regia_reach`. `MAPPING ?offended AS Challenger` keeps the Agent only if it is in the parent's cast now (*One Agent*, below). The result is a list, `[cast(challenger, noble_4), cast(defender, hothead_1), cast(spectator, percival), …]`.
 3. Create the child with `.create_agent`, as above, and call the name it binds `Child`.
 4. Record it: `+regia_child(Child, honorDuel, [hothead_1], staging)`. `Until` is `phase(feast)` for `START SUBPLOT …, UNTIL EXITED` in a `DURING feast` Plan, as `Poisoning`'s is.
-5. Send the start: `regia_start(Cast, Prefix, [hothead_1])`, where `Prefix` is the parent's `regia_rank_prefix` plus the duel's level in its Staging table, `[lv(0, [when(scandal)-1])]` (*Jason: Givings and Precedence*).
+5. Send the start: take the next number `N` of `regia_start_seq`, the Staging's age among the parent's Subplots, then send `regia_start(Cast, Prefix, [hothead_1])`, where `Prefix` is the parent's `regia_rank_prefix` plus one step for this Staging, `st(honorDuel, N, on([], [when(scandal)-[courtesy, hosting, keeping_watch, nobleSocializing, dining, serving]]))`: on `scandal` every own Playbook of the banquet ranks above the duel, and on any other item nothing does (*Jason: Givings and Precedence*).
 
 The parent's Body carries on at once. It sends the child no game Facts: the child asks the game itself.
 
@@ -474,19 +474,19 @@ ROLE Host:
     PURSUE take_seat
 #@desc: Everyone invited to the table. A knight is a Guest and a Guard at once.
 ROLE Guest:
-    LEARN purse(RANDOM(5, 20))           # rolled for each Guest
-    LEARN craves(roast)
-    LEARN craves(pie)
+    RECORD purse(RANDOM(5, 20))          # rolled for each Guest
+    RECORD craves(roast)
+    RECORD craves(pie)
     PURSUE take_seat
 ROLE Servant
 ROLE Guard:
     ASSIGN Keeping_watch
-    LEARN on_duty
+    RECORD on_duty
 ```
 
 ```asl
 +!regia_setup(plot, cast, A) : regia_rank_prefix(Regia_prefix)
-   <- .concat(Regia_prefix, [lv(2, [when(scandal)-0]), 0], Regia_rank__1);
+   <- .concat(Regia_prefix, [pb(courtesy, on([honorDuel, poisoning], [when(scandal)-[]]))], Regia_rank__1);
       regia.send(A, achieve, regia_give(courtesy, role(cast), Regia_rank__1,
                                         [bind(host, live(host, []))], staging)).
 
@@ -520,15 +520,15 @@ A setup sends its Statements to the Agent in the order written:
 | Setup Statement | Sent |
 |---|---|
 | `ASSIGN P[, MAPPING …]` | `achieve regia_give(p, role(guest), Rank, Bindings, Until)`, `Until` being `staging` in the Plot's setup and `phase(feast)` in `feast`'s. The `CAST` setup's target is `role(cast)` |
-| `LEARN f` | `tell f` |
+| `RECORD f` | `tell f` |
 | `PURSUE g` | `achieve g` |
 
 - The Agent sees the Director as `source`, so `TO take_seat, FROM DIRECTOR:` in `Courtesy` matches.
-- Every send goes through `regia.send`, so a `LEARN` writes a `TELL` entry and a `PURSUE` an `ASK` entry on the Director, with the setup line as `at`. A setup is not a Plan and writes no `plan` entry; its `ASSIGN` shows as the Agent's `GIVE` entry.
+- Every send goes through `regia.send`, so a `RECORD` writes a `TELL` entry and a `PURSUE` an `ASK` entry on the Director, with the setup line as `at`. A setup is not a Plan and writes no `plan` entry; its `ASSIGN` shows as the Agent's `GIVE` entry.
 - A Statement whose arguments use Body arithmetic, the only kind that can go wrong, is its own subgoal with a `-!` plan that writes `T16_01-skipped-setup-statement` and returns. That is the language's "skipped": the next line still runs. Its Expressions are worked out inside the plan, for this Agent, so each Guest rolls its own purse.
 - A setup's Givings are not standing (*The standing-Giving record*, below). A Phase setup's are taken away on leaving the Phase, by their `Until`.
 
-The setup lines of kinds and individual Agents, `banquet.regin`'s `LEARN grudge(percival, 2)` for the hotheads, are plans of `regia_instance_setup(Source, A)` in the Root's file, and are sent the same way (*Jason: the Build*, *Setup lines*). An `ASSIGN` among them is a Giving to that one Agent, `agent(a)`.
+The setup lines of kinds and individual Agents, `banquet.regin`'s `RECORD grudge(percival, 2)` for the hotheads, are plans of `regia_instance_setup(Source, A)` in the Root's file, and are sent the same way (*Jason: the Build*, *Setup lines*). An `ASSIGN` among them is a Giving to that one Agent, `agent(a)`.
 
 **Checks**
 
@@ -548,7 +548,7 @@ DURING reception:
 ```asl
 @regia_plan__royalBanquet__5[regia_phase(reception), regia_rank(0, 0)]
 +!regia_entered(phase(reception)) : regia_phase(reception) & regia_rank_prefix(Regia_prefix)
-   <- .concat(Regia_prefix, [lv(2, [when(scandal)-0]), lv(4, [when(insulted)-1])], Regia_rank__1);
+   <- .concat(Regia_prefix, [pb(nobleSocializing, on([honorDuel, poisoning], [when(scandal)-[keeping_watch]]))], Regia_rank__1);
       // keep it standing: regia_standing(Seq, nobleSocializing, guest, [], staging, Regia_rank__1, Bindings)
       .my_name(Regia_me);
       .setof(Regia_to__1, regia_cast(Regia_me, guest, Regia_to__1), Regia_pool__1);
@@ -576,11 +576,12 @@ The banquet's one standing Giving, after the reception begins:
 
 ```asl
 regia_standing(1, nobleSocializing, guest, [], staging,
-               [lv(2, [when(scandal)-0]), lv(4, [when(insulted)-1])], [bind(peer, live(guest, []))]).
+               [pb(nobleSocializing, on([honorDuel, poisoning], [when(scandal)-[keeping_watch]]))],
+               [bind(peer, live(guest, []))]).
 ```
 
 - Only a whole-Role `ASSIGN` is standing, with or without `EXCEPT`. A counted pick, a Giving to `?who`, a setup's `ASSIGN` and a setup line's aren't.
-- The same `ASSIGN` running again keeps its first `Seq`: it is the same Giving.
+- The same `ASSIGN` running again takes a new `Seq`. It is the same Giving, and the Agents that hold it have just made it their most recent, so the record moves to the end of the order too.
 - A record lasts until `REMOVE`, the end of the Staging, or, with `phase(Ph)`, the Phase being left. Leaving another Phase doesn't touch it.
 
 What each Statement does to the record:
@@ -604,7 +605,7 @@ When the Watchmen catch the Poisoner, say `noble_2`, the record becomes `regia_s
 
 Giving back lifts only what was done to `?who`: what `REMOVE … FROM Guest ?who` set aside, and a written `EXCEPT ?who` on a standing Giving. It lifts nothing a whole-Role `REMOVE P FROM Guest` ended, and nothing on a counted Giving, since a pick never grows. When nothing is lifted, the Agent writes `T15_06-assign-lifts-nothing`.
 
-> **In 2.0** the standing record is what an Agent that joins later receives: the Root replays the records of its Roles and of `CAST`, in `Seq` order, after the joiner's cast copy and setups, skipping each one whose `Except` leaves it out, and then runs `JOINED`. Spec chapter 30, *An Agent joining*. In 1.5 nobody joins, and the record serves `REMOVE`, leaving a Phase and giving back.
+> **In 2.0** the standing record is what an Agent that joins later receives: the Root sends the joiner's cast copy and runs its Role setups, then replays the rest in the order the Staging made it: the current Phase's setups at `regia_phase_seq`, its kind's lines at `regia_lines_seq`, and the standing records of its Roles and of `CAST` at their `Seq`, skipping each one whose `Except` leaves it out. The joiner receives its Givings in the order the members did, and ranks them the same way. Then it runs `JOINED`. Spec chapter 30, *An Agent joining*. In 1.5 nobody joins, and the record serves `REMOVE`, leaving a Phase and giving back.
 
 ### One Agent
 
@@ -637,7 +638,7 @@ Spec: chapter 30, *The standing-Giving record*, *One Agent*. For the Agent's sid
 [`plots/honor_duel.regia`](../showcase/plots/honor_duel.regia)
 ```regia
 WHEN wagered(?stake), FROM Spectator ?who:
-    LEARN wager(?who, ?stake)
+    RECORD wager(?who, ?stake)
 ```
 
 ```asl
@@ -818,7 +819,7 @@ While it waits for its children, a Director has no current Phase, and that is wh
 ```asl
 @regia_end_staging[atomic]
 +!regia_end_staging[source(D)]
-   <- // remove every regia_given(_, D, _, _, _, _), every regia_aside(_, D, _, _, _, _)
+   <- // remove every regia_given(_, D, _, _, _, _, _), every regia_aside(_, D, _, _, _, _, _)
       // and every regia_cast(D, _, _); the Playbooks whose last Giving went close,
       // in one take step: snapshot, regia.stop_playbook, regia_close
 ```
@@ -864,7 +865,7 @@ WHEN HonorDuel(?) ENDED:             # however the duel ended
       for (.member(Regia_to__1, Regia_pool__1)) { regia.send(Regia_to__1, achieve, honour(Winner)) };
       if (regia_cast(Regia_me, _, Winner)) {
           ?regia_rank_prefix(Regia_prefix);
-          .concat(Regia_prefix, [lv(2, [when(scandal)-0]), 3], Regia_rank__1);
+          .concat(Regia_prefix, [pb(keeping_watch, on([honorDuel, poisoning], [when(scandal)-[]]))], Regia_rank__1);
           regia.send(Winner, achieve, regia_give(keeping_watch, agent(Winner), Regia_rank__1, [], staging))
       } else {
           // dropped, with a Trace warning (One Agent, above)
@@ -922,7 +923,7 @@ Spec: chapter 31, *The parent's ending Plans*, *`Heard` and `T38_02-ending-found
 [`plots/honor_duel.regia`](../showcase/plots/honor_duel.regia)
 ```regia
 WHEN Spectator ?who LEFT:
-    FOR EACH wager(?who, ?stake): FORGET wager(?who, ?stake)
+    FORGET ALL wager(?who, ?)
 ```
 
 ```asl
@@ -1019,6 +1020,7 @@ What this chapter adds to a Director's beliefs, and to an Agent's:
 | who a Role with `EXCEPT` reaches | Director, a rule | `regia_reach(Role, Except, Agent)` |
 | a standing Giving | Director | `regia_standing(Seq, Playbook, Role, Except, Until, Rank, Bindings)` |
 | the next standing Giving's number | Director | `regia_standing_seq(N)` |
+| the next Subplot's start number | Director, initial belief `regia_start_seq(0)` | `regia_start_seq(N)` |
 | its parent Staging | Subplot Director | `regia_parent(Director)` |
 | its Plot's arguments | Subplot Director of a Plot with parameters | `regia_args([Value, …])` |
 | a running child Staging | Director | `regia_child(Director, Plot, Args, Until)` |
@@ -1029,7 +1031,7 @@ The messages between Directors, and from a Director to its cast:
 
 | Message | From → to | Meaning |
 |---|---|---|
-| `achieve regia_start(Cast, Prefix, Args)` | parent → new child | start with this cast and these arguments, at this place in the tree |
+| `achieve regia_start(Cast, Prefix, Args)` | parent → new child | start with this cast and these arguments, at this place in the tree; the last step of `Prefix` carries its start number |
 | `achieve regia_end` | parent → child | end, with Outcome `none`, running `EXITED, BY PARENT` |
 | `achieve regia_ended(Plot, Outcome)` | child → parent | the child has ended: an ack if the parent is ending, else its ending Plans |
 | `achieve regia_cast_copy([cast(Role, A), …])` | Director → each cast Agent | the Staging's cast, at its start |

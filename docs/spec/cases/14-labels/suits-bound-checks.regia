@@ -1,0 +1,12 @@
+#! case: a bound's value lies in [-1, 1], and a Propensity takes one form in a Label
+#! rule: R14_04-wrong-label-value
+#! rule: R14_02-repeated-propensity
+
+TRAIT bravery
+GAME CUE challenged
+ACTION flee, fight, bluff
+
+PLAYBOOK Duellist:
+    WHEN challenged, SUITS bravery BELOW 1: DO bluff.
+    WHEN challenged, SUITS bravery ABOVE 120%: DO fight.                #! error R14_04-wrong-label-value
+    WHEN challenged, SUITS bravery ABOVE 0.2, bravery BELOW 0.6: DO flee.   #! error R14_02-repeated-propensity

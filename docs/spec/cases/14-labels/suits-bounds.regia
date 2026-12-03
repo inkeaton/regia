@@ -1,0 +1,16 @@
+#! case: a SUITS Label may bound a Propensity with ABOVE or BELOW, mixed with AT and with an unlabelled alternative
+#! rule: chapter 14, The Labels
+#! ok
+
+TRAIT bravery
+MOOD sympathy
+GAME CUE challenged
+ACTION flee, fight, bluff
+
+PLAYBOOK Duellist:
+    WHEN challenged, SUITS bravery BELOW -0.2, sympathy AT 0.7:
+        DO flee
+    WHEN challenged, SUITS bravery ABOVE 30%:
+        DO fight
+    WHEN challenged:
+        DO bluff

@@ -1,0 +1,33 @@
+#! case: a Plot orders one of its own Playbooks against a Subplot, and leaves its other Playbooks below the Subplot by default
+#! rule: 13 Who orders what
+#! ok
+
+GAME CUE insult_heard
+ACTION punch, sing, bow
+
+PLAYBOOK Brawling:
+    WHEN insult_heard: DO punch.
+
+PLAYBOOK Drunkard:
+    WHEN insult_heard: DO sing.
+
+PLAYBOOK Courtesy:
+    WHEN insult_heard: DO bow.
+
+PLOT Tavern:
+    ROLE Patron:
+        ASSIGN Drunkard.
+        ASSIGN Courtesy.
+    PHASE open INITIAL.
+
+    PRECEDENCE:
+        Courtesy OVER Brawl ON insult_heard     # Courtesy, then the brawl, then Drunkard (default)
+
+    DURING open:
+        WHEN ENTERED:
+            START SUBPLOT Brawl, MAPPING Patron AS Fighter
+
+PLOT Brawl:
+    ROLE Fighter:
+        ASSIGN Brawling.
+    PHASE fight INITIAL.

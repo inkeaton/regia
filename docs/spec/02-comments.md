@@ -84,7 +84,7 @@ A key may repeat. Two `#@author:` lines give two authors. Values are plain text.
 ### Allowing a warning: `#@allow`
 
 ```regia
-#@allow: R13_05-competition-ordered-by-name
+#@allow: R13_07-unreachable-trigger-block
 PLAYBOOK Gossip:
     ...
 ```
@@ -97,7 +97,7 @@ A warning the writer has seen and accepts is answered in the source, where a rev
 - An `allow` that silences nothing, because the warning went away or the code is unknown, gets a warning of its own (`R02_05-stale-allow`), so allows don't go stale. `R02_05-stale-allow` can't itself be allowed, and it is reported only when the Program has no errors: an error can silence the warning the allow was written for.
 - An allowed warning isn't gone: `regia check --all-warnings` shows it marked *allowed*, and the Visual Editor shows it faded (chapters 23, 24).
 
-It is for a warning the writer can't, or chooses not to, avoid, such as an order by name between two Playbooks that are never held together (chapter 13). A warning the language could avoid by itself is fixed in the language instead, as `?_name` does for an ignored Placeholder (chapter 03).
+It is for a warning the writer can't, or chooses not to, avoid, such as a Trigger Block kept on purpose below one that always catches its Trigger (chapter 13). A warning the language could avoid by itself is fixed in the language instead, as `?_name` does for an ignored Placeholder (chapter 03).
 
 ## Instancing
 
