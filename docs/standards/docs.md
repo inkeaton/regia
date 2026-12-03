@@ -41,7 +41,7 @@ written here. Where the two disagree, this guide wins.
   read on its own, so navigation is by links (section 7).
 - Prose lines wrap at column **80**, matching the comment guides. Tables,
   links and code may run longer when wrapping would break them.
-- American English, as in `comments-rust.md`.
+- British English, as in `comments-rust.md`.
 - Sentence-case headings ("Adding a target backend", not "Adding A Target
   Backend"). One `#` title per file; sections start at `##`.
 - Plain text: no emoji, badges inside prose, or decorative Unicode.
@@ -134,7 +134,7 @@ introduction.
 
 Explanation and how-to pages name the modules and files they concern, as
 links, near the top or in the section that discusses each. A reader should
-always know where in `transpiler/` the described behavior lives.
+always know where in `transpiler/` the described behaviour lives.
 
 ### Ending
 
@@ -257,7 +257,7 @@ test, so the docs can't drift from the code.
 
 ## 8. Keeping docs current
 
-- A change that alters behavior or structure updates the docs that
+- A change that alters behaviour or structure updates the docs that
   describe it in the same commit. Moving or renaming a module updates the
   architecture page and every code map that names it.
 - When code and docs disagree, the docs are wrong until shown otherwise:

@@ -1,37 +1,309 @@
 //! The Regia 1.5 lexer.
 //!
-//! When the module is given the source text, it is converted into a set
-//! of meaningful tokens. `layout` will then work on these tokens.
+//! `scan` splits source text into raw tokens, knowing nothing about lines.
+//! `layout`, still to come, will turn them into the tokens the parser reads
+//! (spec chapter 23, *What the lexer hands to the parser*).
 
-/// Token kinds.
+/// What a token is.
+///
+/// Every reserved word has a kind of its own, in the order and families of
+/// spec chapter 01, *Reserved words*.
 #[derive(Debug, PartialEq)]
-enum Kind {
-    /// Whitespace characters, " " or "\t".
-    /// Multiple nearby will be united into a single token.
+enum SyntaxKind {
+    // == Text, names and errors ===============================================
+    /// A run of spaces and tabs, one token however long.
     Whitespace,
-    /// Newline, "\n" or "\r\n".
+    /// A line break, `\n` or `\r\n`.
     LineBreak,
-    /// An unknown token, or one whose recognition branch is not yet implemented.
+    /// A character no other kind takes, one character per token.
     Error,
-    /// UTF-8 `ByteOrderMark`, "\u{FEFF}", valid
-    /// only at the beginning of the text.
+    /// The UTF-8 byte order mark `\u{FEFF}`, at offset 0 only.
     ByteOrderMark,
+    /// A name that isn't a reserved word (chapter 01).
+    Name,
+
+    // == Structure ============================================================
+    /// `IMPORT`, a structure word (chapter 10).
+    ImportKw,
+    /// `AS`, a structure word (chapter 10).
+    AsKw,
+    /// `PLAYBOOK`, a structure word (chapter 15).
+    PlaybookKw,
+    /// `PLOT`, a structure word (chapter 15).
+    PlotKw,
+    /// `ROLE`, a structure word (chapter 15).
+    RoleKw,
+    /// `CAST`, a structure word (chapter 15).
+    CastKw,
+    /// `PHASE`, a structure word (chapters 16 and 20).
+    PhaseKw,
+    /// `INITIAL`, a structure word (chapters 16 and 20).
+    InitialKw,
+    /// `DURING`, a structure word (chapters 16 and 20).
+    DuringKw,
+    /// `PRECEDENCE`, a structure word (chapter 13).
+    PrecedenceKw,
+    /// `OVER`, a structure word (chapter 13).
+    OverKw,
+    /// `TIES`, a structure word (chapter 13).
+    TiesKw,
+    /// `ON`, a structure word (chapter 13).
+    OnKw,
+    /// `SELF`, a structure word (chapter 13).
+    SelfKw,
+    /// `PARENT`, a structure word (chapter 13).
+    ParentKw,
+
+    // == Vocabulary ===========================================================
+    /// `FACT`, a Vocabulary word (chapter 05).
+    FactKw,
+    /// `CUE`, a Vocabulary word (chapter 05).
+    CueKw,
+    /// `GOAL`, a Vocabulary word (chapter 05).
+    GoalKw,
+    /// `ACTION`, a Vocabulary word (chapter 05).
+    ActionKw,
+    /// `NAME`, a Vocabulary word (chapter 03).
+    NameKw,
+    /// `GAME`, a Vocabulary word (chapter 10).
+    GameKw,
+    /// `TRAIT`, a Vocabulary word (chapter 14).
+    TraitKw,
+    /// `MOOD`, a Vocabulary word (chapter 14).
+    MoodKw,
+
+    // == Plan headers =========================================================
+    /// `WHEN`, a Plan header (chapter 05).
+    WhenKw,
+    /// `TO`, a Plan header (chapter 05).
+    ToKw,
+    /// `AFTER`, a Plan header (chapter 12).
+    AfterKw,
+    /// `GIVEN`, a Plan header (chapter 06).
+    GivenKw,
+    /// `ELSE`, a Plan header (chapter 06).
+    ElseKw,
+
+    // == Trigger kind words ===================================================
+    /// `LEARNED`, a Trigger kind word (chapters 05 and 11).
+    LearnedKw,
+    /// `FORGOTTEN`, a Trigger kind word (chapters 05 and 11).
+    ForgottenKw,
+    /// `REACHED`, a Trigger kind word (chapters 05 and 11).
+    ReachedKw,
+    /// `DROPPED`, a Trigger kind word (chapters 05 and 11).
+    DroppedKw,
+    /// `FAILED`, a Trigger kind word (chapters 05 and 11).
+    FailedKw,
+    /// `ENDED`, a Trigger kind word (chapters 05 and 11).
+    EndedKw,
+    /// `FINISHED`, a Trigger kind word (chapter 17).
+    FinishedKw,
+    /// `ENTERED`, a Trigger kind word (chapter 20).
+    EnteredKw,
+    /// `EXITED`, a Trigger kind word (chapter 20).
+    ExitedKw,
+    /// `ASSIGNED`, a Trigger kind word (chapter 15).
+    AssignedKw,
+    /// `REMOVED`, a Trigger kind word (chapter 15).
+    RemovedKw,
+    /// `JOINED`, a Trigger kind word (chapter 19).
+    JoinedKw,
+    /// `LEFT`, a Trigger kind word (chapter 19).
+    LeftKw,
+    /// `EMPTIED`, a Trigger kind word (chapter 19).
+    EmptiedKw,
+    /// `TOLD`, a Trigger kind word reserved for later (chapter 07).
+    ToldKw,
+    /// `AGREED`, a Trigger kind word reserved for later (chapter 07).
+    AgreedKw,
+    /// `REFUSED`, a Trigger kind word reserved for later (chapter 07).
+    RefusedKw,
+
+    // == Clauses and complements ==============================================
+    /// `FROM`, a clause word (chapter 05).
+    FromKw,
+    /// `BY`, a clause word (chapter 05).
+    ByKw,
+    /// `WITH`, a clause word (chapters 11 and 17).
+    WithKw,
+    /// `WITHOUT`, a clause word (chapter 08).
+    WithoutKw,
+    /// `WAITING`, a clause word (chapter 08).
+    WaitingKw,
+    /// `UNTIL`, a clause word (chapter 12).
+    UntilKw,
+    /// `SUITS`, a clause word (chapter 14).
+    SuitsKw,
+    /// `SHIFTS`, a clause word (chapter 14).
+    ShiftsKw,
+    /// `AT`, a clause word (chapter 14).
+    AtKw,
+    /// `WEIGHT`, a clause word (chapters 09 and 26).
+    WeightKw,
+    /// `HIGHEST`, a clause word (chapter 26).
+    HighestKw,
+    /// `LOWEST`, a clause word (chapter 26).
+    LowestKw,
+    /// `MAPPING`, a clause word (chapter 15).
+    MappingKw,
+    /// `EXCEPT`, a clause word (chapter 15).
+    ExceptKw,
+    /// `OF`, a clause word (chapter 15).
+    OfKw,
+    /// `ALL`, a clause word (chapter 18).
+    AllKw,
+
+    // == Values and units =====================================================
+    /// `ME`, a value word (chapter 03).
+    MeKw,
+    /// `DIRECTOR`, a value word (chapter 05).
+    DirectorKw,
+    /// `EVERYONE`, a value word (chapter 07).
+    EveryoneKw,
+    /// `SECOND`, a time unit (chapter 12).
+    SecondKw,
+    /// `SECONDS`, a time unit (chapter 12).
+    SecondsKw,
+    /// `MINUTE`, a time unit (chapter 12).
+    MinuteKw,
+    /// `MINUTES`, a time unit (chapter 12).
+    MinutesKw,
+    /// `RANDOM`, a value word (chapter 04).
+    RandomKw,
+    /// `COUNT`, a value word (chapter 26).
+    CountKw,
+
+    // == Conditions ===========================================================
+    /// `NOT`, a condition word (chapter 06).
+    NotKw,
+    /// `AND`, a condition word (chapter 06).
+    AndKw,
+    /// `OR`, a condition word (chapter 06).
+    OrKw,
+    /// `PURSUING`, a condition word (chapter 06).
+    PursuingKw,
+    /// `IN`, a condition word (chapter 20).
+    InKw,
+    /// `RUNNING`, a condition word (chapter 17).
+    RunningKw,
+    /// `PLAYS`, a condition word (chapter 15).
+    PlaysKw,
+    /// `SENT`, a condition word (chapter 18).
+    SentKw,
+
+    // == Agent Statements =====================================================
+    /// `DO`, an Agent Statement (chapter 08).
+    DoKw,
+    /// `LEARN`, an Agent Statement (chapter 08).
+    LearnKw,
+    /// `FORGET`, an Agent Statement (chapter 08).
+    ForgetKw,
+    /// `UPDATE`, an Agent Statement (chapter 08).
+    UpdateKw,
+    /// `PURSUE`, an Agent Statement (chapter 08).
+    PursueKw,
+    /// `DROP`, an Agent Statement (chapter 08).
+    DropKw,
+    /// `PRINT`, an Agent Statement (chapter 08).
+    PrintKw,
+    /// `WAIT`, an Agent Statement (chapter 08).
+    WaitKw,
+    /// `TELL`, an Agent Statement (chapter 07).
+    TellKw,
+    /// `ASK`, an Agent Statement (chapter 07).
+    AskKw,
+    /// `SIGNAL`, an Agent Statement (chapter 07).
+    SignalKw,
+    /// `FAIL`, an Agent Statement (chapter 11).
+    FailKw,
+    /// `SHIFT`, an Agent Statement (chapter 14).
+    ShiftKw,
+    /// `LET`, an Agent Statement (chapter 04).
+    LetKw,
+    /// `BE`, an Agent Statement (chapter 04).
+    BeKw,
+    /// `PASS`, an Agent Statement (chapter 01).
+    PassKw,
+    /// `REFUSE`, an Agent Statement reserved for later (chapter 07).
+    RefuseKw,
+
+    // == Control flow =========================================================
+    /// `IF`, a control flow word (chapter 06).
+    IfKw,
+    /// `RANDOMLY`, a control flow word (chapter 09).
+    RandomlyKw,
+    /// `OPTION`, a control flow word (chapter 09).
+    OptionKw,
+    /// `FOR`, a control flow word (chapter 26).
+    ForKw,
+    /// `EACH`, a control flow word (chapter 26).
+    EachKw,
+
+    // == Director Statements ==================================================
+    /// `ASSIGN`, a Director Statement (chapter 15).
+    AssignKw,
+    /// `REMOVE`, a Director Statement (chapter 15).
+    RemoveKw,
+    /// `START`, a Director Statement (chapter 17).
+    StartKw,
+    /// `SUBPLOT`, a Director Statement (chapter 17).
+    SubplotKw,
+    /// `END`, a Director Statement (chapter 17).
+    EndKw,
+    /// `ENTER`, a Director Statement (chapter 20).
+    EnterKw,
+
+    // == Instancing ===========================================================
+    /// `ROOT`, an Instancing word (chapter 21).
+    RootKw,
+    /// `KIND`, an Instancing word (chapter 21).
+    KindKw,
+    /// `AGENT`, an Instancing word (chapter 21).
+    AgentKw,
+    /// `LIKE`, an Instancing word (chapter 21).
+    LikeKw,
+    /// `NO`, an Instancing word (chapter 21).
+    NoKw,
+    /// `SEED`, an Instancing word (chapter 21).
+    SeedKw,
+    /// `TARGET`, an Instancing word (chapter 21).
+    TargetKw,
+
+    // == Retired keywords =====================================================
+    /// `EVENT`, retired for `CUE` (chapter 05).
+    EventKw,
+    /// `CHANGE`, retired for `UPDATE` (chapter 08).
+    ChangeKw,
+    /// `EITHER`, retired for `RANDOMLY` (chapter 09).
+    EitherKw,
+    /// `UNASSIGN`, retired for `REMOVE` (chapter 15).
+    UnassignKw,
+    /// `UNASSIGNED`, retired for `REMOVED` (chapter 15).
+    UnassignedKw,
+    /// `PERCENT`, retired for `%` (chapter 15).
+    PercentKw,
+    /// `STARTS`, retired with `STARTS WITH` (chapter 16).
+    StartsKw,
+    /// `OUTCOME`, retired with `ENDED WITHOUT OUTCOME` (chapter 17).
+    OutcomeKw,
+    /// `TRANSITION`, retired for `ENTER` (chapter 20).
+    TransitionKw,
 }
 
-/// A Token, a meaningful component of the source text.
-///
-/// It contains its byte range and its kind.
+/// A token: its kind, and the bytes of the source it covers.
 #[derive(Debug, PartialEq)]
 struct Token {
-    /// The kind of token we're pointing to.
-    kind: Kind,
-    /// The position in bytes of the Token in the input source.
+    /// What the token is.
+    kind: SyntaxKind,
+    /// The bytes of the source the token covers.
     range: std::ops::Range<usize>,
 }
 
-/// Walks the `text` source string and collects its tokens in a vector.
+/// Splits `text` into tokens, in order.
 ///
-/// Every byte is contained in exactly one single token.
+/// Every byte of `text` is in exactly one token, so joining the tokens'
+/// text gives back `text`.
 #[cfg_attr(
     not(test),
     expect(dead_code, reason = "only tests call `scan` until M2's `regia build`")
@@ -42,20 +314,23 @@ fn scan(text: &str) -> Vec<Token> {
 
     loop {
         let rest = &text[pos..];
+        let token_length = name_length(rest);
 
         let (kind, length) = if rest.starts_with("\u{FEFF}") && pos == 0 {
-            (Kind::ByteOrderMark, '\u{FEFF}'.len_utf8())
+            (SyntaxKind::ByteOrderMark, '\u{FEFF}'.len_utf8())
         } else if rest.starts_with("\r\n") {
-            (Kind::LineBreak, 2)
+            (SyntaxKind::LineBreak, 2)
         } else if rest.starts_with("\n") {
-            (Kind::LineBreak, 1)
+            (SyntaxKind::LineBreak, 1)
         } else if rest.starts_with([' ', '\t']) {
             let trimmed = rest.trim_start_matches([' ', '\t']);
             // `trimmed` is a suffix of `rest`, so it's never longer
-            (Kind::Whitespace, rest.len() - trimmed.len())
+            (SyntaxKind::Whitespace, rest.len() - trimmed.len())
+        } else if token_length > 0 {
+            (word_kind(&rest[..token_length]), token_length)
         } else {
             match rest.chars().next() {
-                Some(character) => (Kind::Error, character.len_utf8()),
+                Some(character) => (SyntaxKind::Error, character.len_utf8()),
                 None => break,
             }
         };
@@ -71,6 +346,166 @@ fn scan(text: &str) -> Vec<Token> {
     tokens
 }
 
+/// Returns the length in bytes of the name at the start of `rest`.
+///
+/// A name is an ASCII letter, then ASCII letters, digits or `_` (spec
+/// chapter 01, *Names, Strings and characters*).
+///
+/// # Returns
+///
+/// The name's length, or 0 when `rest` doesn't start with an ASCII letter.
+fn name_length(rest: &str) -> usize {
+    match rest.chars().next() {
+        None => return 0,
+        Some(first) => {
+            if !first.is_ascii_alphabetic() {
+                return 0;
+            }
+        }
+    }
+
+    for (i, character) in rest.char_indices() {
+        if !(character.is_ascii_alphanumeric() || character == '_') {
+            return i;
+        }
+    }
+
+    rest.len()
+}
+
+/// Returns the kind of `word`.
+///
+/// A reserved word has its own kind only when spelled exactly, in capitals:
+/// `WHEN` is [`SyntaxKind::WhenKw`], `when` is [`SyntaxKind::Name`]. Any other word is
+/// [`SyntaxKind::Name`].
+fn word_kind(word: &str) -> SyntaxKind {
+    match word {
+        "IMPORT" => SyntaxKind::ImportKw,
+        "AS" => SyntaxKind::AsKw,
+        "PLAYBOOK" => SyntaxKind::PlaybookKw,
+        "PLOT" => SyntaxKind::PlotKw,
+        "ROLE" => SyntaxKind::RoleKw,
+        "CAST" => SyntaxKind::CastKw,
+        "PHASE" => SyntaxKind::PhaseKw,
+        "INITIAL" => SyntaxKind::InitialKw,
+        "DURING" => SyntaxKind::DuringKw,
+        "PRECEDENCE" => SyntaxKind::PrecedenceKw,
+        "OVER" => SyntaxKind::OverKw,
+        "TIES" => SyntaxKind::TiesKw,
+        "ON" => SyntaxKind::OnKw,
+        "SELF" => SyntaxKind::SelfKw,
+        "PARENT" => SyntaxKind::ParentKw,
+        "FACT" => SyntaxKind::FactKw,
+        "CUE" => SyntaxKind::CueKw,
+        "GOAL" => SyntaxKind::GoalKw,
+        "ACTION" => SyntaxKind::ActionKw,
+        "NAME" => SyntaxKind::NameKw,
+        "GAME" => SyntaxKind::GameKw,
+        "TRAIT" => SyntaxKind::TraitKw,
+        "MOOD" => SyntaxKind::MoodKw,
+        "WHEN" => SyntaxKind::WhenKw,
+        "TO" => SyntaxKind::ToKw,
+        "AFTER" => SyntaxKind::AfterKw,
+        "GIVEN" => SyntaxKind::GivenKw,
+        "ELSE" => SyntaxKind::ElseKw,
+        "LEARNED" => SyntaxKind::LearnedKw,
+        "FORGOTTEN" => SyntaxKind::ForgottenKw,
+        "REACHED" => SyntaxKind::ReachedKw,
+        "DROPPED" => SyntaxKind::DroppedKw,
+        "FAILED" => SyntaxKind::FailedKw,
+        "ENDED" => SyntaxKind::EndedKw,
+        "FINISHED" => SyntaxKind::FinishedKw,
+        "ENTERED" => SyntaxKind::EnteredKw,
+        "EXITED" => SyntaxKind::ExitedKw,
+        "ASSIGNED" => SyntaxKind::AssignedKw,
+        "REMOVED" => SyntaxKind::RemovedKw,
+        "JOINED" => SyntaxKind::JoinedKw,
+        "LEFT" => SyntaxKind::LeftKw,
+        "EMPTIED" => SyntaxKind::EmptiedKw,
+        "TOLD" => SyntaxKind::ToldKw,
+        "AGREED" => SyntaxKind::AgreedKw,
+        "REFUSED" => SyntaxKind::RefusedKw,
+        "FROM" => SyntaxKind::FromKw,
+        "BY" => SyntaxKind::ByKw,
+        "WITH" => SyntaxKind::WithKw,
+        "WITHOUT" => SyntaxKind::WithoutKw,
+        "WAITING" => SyntaxKind::WaitingKw,
+        "UNTIL" => SyntaxKind::UntilKw,
+        "SUITS" => SyntaxKind::SuitsKw,
+        "SHIFTS" => SyntaxKind::ShiftsKw,
+        "AT" => SyntaxKind::AtKw,
+        "WEIGHT" => SyntaxKind::WeightKw,
+        "HIGHEST" => SyntaxKind::HighestKw,
+        "LOWEST" => SyntaxKind::LowestKw,
+        "MAPPING" => SyntaxKind::MappingKw,
+        "EXCEPT" => SyntaxKind::ExceptKw,
+        "OF" => SyntaxKind::OfKw,
+        "ALL" => SyntaxKind::AllKw,
+        "ME" => SyntaxKind::MeKw,
+        "DIRECTOR" => SyntaxKind::DirectorKw,
+        "EVERYONE" => SyntaxKind::EveryoneKw,
+        "SECOND" => SyntaxKind::SecondKw,
+        "SECONDS" => SyntaxKind::SecondsKw,
+        "MINUTE" => SyntaxKind::MinuteKw,
+        "MINUTES" => SyntaxKind::MinutesKw,
+        "RANDOM" => SyntaxKind::RandomKw,
+        "COUNT" => SyntaxKind::CountKw,
+        "NOT" => SyntaxKind::NotKw,
+        "AND" => SyntaxKind::AndKw,
+        "OR" => SyntaxKind::OrKw,
+        "PURSUING" => SyntaxKind::PursuingKw,
+        "IN" => SyntaxKind::InKw,
+        "RUNNING" => SyntaxKind::RunningKw,
+        "PLAYS" => SyntaxKind::PlaysKw,
+        "SENT" => SyntaxKind::SentKw,
+        "DO" => SyntaxKind::DoKw,
+        "LEARN" => SyntaxKind::LearnKw,
+        "FORGET" => SyntaxKind::ForgetKw,
+        "UPDATE" => SyntaxKind::UpdateKw,
+        "PURSUE" => SyntaxKind::PursueKw,
+        "DROP" => SyntaxKind::DropKw,
+        "PRINT" => SyntaxKind::PrintKw,
+        "WAIT" => SyntaxKind::WaitKw,
+        "TELL" => SyntaxKind::TellKw,
+        "ASK" => SyntaxKind::AskKw,
+        "SIGNAL" => SyntaxKind::SignalKw,
+        "FAIL" => SyntaxKind::FailKw,
+        "SHIFT" => SyntaxKind::ShiftKw,
+        "LET" => SyntaxKind::LetKw,
+        "BE" => SyntaxKind::BeKw,
+        "PASS" => SyntaxKind::PassKw,
+        "REFUSE" => SyntaxKind::RefuseKw,
+        "IF" => SyntaxKind::IfKw,
+        "RANDOMLY" => SyntaxKind::RandomlyKw,
+        "OPTION" => SyntaxKind::OptionKw,
+        "FOR" => SyntaxKind::ForKw,
+        "EACH" => SyntaxKind::EachKw,
+        "ASSIGN" => SyntaxKind::AssignKw,
+        "REMOVE" => SyntaxKind::RemoveKw,
+        "START" => SyntaxKind::StartKw,
+        "SUBPLOT" => SyntaxKind::SubplotKw,
+        "END" => SyntaxKind::EndKw,
+        "ENTER" => SyntaxKind::EnterKw,
+        "ROOT" => SyntaxKind::RootKw,
+        "KIND" => SyntaxKind::KindKw,
+        "AGENT" => SyntaxKind::AgentKw,
+        "LIKE" => SyntaxKind::LikeKw,
+        "NO" => SyntaxKind::NoKw,
+        "SEED" => SyntaxKind::SeedKw,
+        "TARGET" => SyntaxKind::TargetKw,
+        "EVENT" => SyntaxKind::EventKw,
+        "CHANGE" => SyntaxKind::ChangeKw,
+        "EITHER" => SyntaxKind::EitherKw,
+        "UNASSIGN" => SyntaxKind::UnassignKw,
+        "UNASSIGNED" => SyntaxKind::UnassignedKw,
+        "PERCENT" => SyntaxKind::PercentKw,
+        "STARTS" => SyntaxKind::StartsKw,
+        "OUTCOME" => SyntaxKind::OutcomeKw,
+        "TRANSITION" => SyntaxKind::TransitionKw,
+        _ => SyntaxKind::Name,
+    }
+}
+
 // == Tests ====================================================================
 
 #[cfg(test)]
@@ -78,7 +513,9 @@ fn scan(text: &str) -> Vec<Token> {
 mod tests {
     use super::*;
 
-    /// A space between two stray characters is one whitespace token.
+    // == Whitespace, line breaks and the byte order mark ======================
+
+    /// A space between two names is one whitespace token.
     #[test]
     fn space_is_whitespace() {
         let tokens = scan("a b");
@@ -86,22 +523,22 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 0..1
                 },
                 Token {
-                    kind: Kind::Whitespace,
+                    kind: SyntaxKind::Whitespace,
                     range: 1..2
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 2..3
                 },
             ]
         );
     }
 
-    /// A `\r\n` token is one single linebreak.
+    /// `\r\n` is one line break token.
     #[test]
     fn rn_is_one_linebreak() {
         let tokens = scan("a\r\nb");
@@ -109,22 +546,22 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 0..1
                 },
                 Token {
-                    kind: Kind::LineBreak,
+                    kind: SyntaxKind::LineBreak,
                     range: 1..3
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 3..4
                 },
             ]
         );
     }
 
-    /// Using all three kinds of ranges together they are correctly identified.
+    /// A name, a space and `\r\n` are three tokens with their own ranges.
     #[test]
     fn using_all_three_kinds_together() {
         let tokens = scan("a \r\n");
@@ -132,22 +569,22 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 0..1
                 },
                 Token {
-                    kind: Kind::Whitespace,
+                    kind: SyntaxKind::Whitespace,
                     range: 1..2
                 },
                 Token {
-                    kind: Kind::LineBreak,
+                    kind: SyntaxKind::LineBreak,
                     range: 2..4
                 },
             ]
         );
     }
 
-    /// A `\u{FEFF}` token at the beginning is allowed.
+    /// A byte order mark at offset 0 is a token of its own kind.
     #[test]
     fn bom_at_the_start_is_ok() {
         let tokens = scan("\u{FEFF}a");
@@ -155,18 +592,18 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::ByteOrderMark,
+                    kind: SyntaxKind::ByteOrderMark,
                     range: 0..3
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 3..4
                 },
             ]
         );
     }
 
-    /// A `\u{FEFF}` token later on is an error.
+    /// A byte order mark after offset 0 is an `Error` token.
     #[test]
     fn bom_not_at_the_start_is_an_error() {
         let tokens = scan("a\u{FEFF}");
@@ -174,18 +611,18 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 0..1
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Error,
                     range: 1..4
                 },
             ]
         );
     }
 
-    /// A `\r` token alone is an error.
+    /// A `\r` without `\n` is an `Error` token.
     #[test]
     fn alone_r_is_an_error() {
         let tokens = scan("a\rb");
@@ -193,22 +630,22 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 0..1
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Error,
                     range: 1..2
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 2..3
                 },
             ]
         );
     }
 
-    /// Nearby whitespace characters are one token.
+    /// A run of spaces and tabs is one whitespace token.
     #[test]
     fn multiple_whitespace_is_one_token() {
         let tokens = scan("  \t\n");
@@ -216,18 +653,18 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::Whitespace,
+                    kind: SyntaxKind::Whitespace,
                     range: 0..3
                 },
                 Token {
-                    kind: Kind::LineBreak,
+                    kind: SyntaxKind::LineBreak,
                     range: 3..4
                 },
             ]
         );
     }
 
-    /// A `è` token occupies two bytes and is a single token.
+    /// `è`, two bytes long, is one `Error` token.
     #[test]
     fn utf_is_a_single_token() {
         let tokens = scan("ab cè\n");
@@ -235,34 +672,30 @@ mod tests {
             tokens,
             vec![
                 Token {
-                    kind: Kind::Error,
-                    range: 0..1
+                    kind: SyntaxKind::Name,
+                    range: 0..2
                 },
                 Token {
-                    kind: Kind::Error,
-                    range: 1..2
-                },
-                Token {
-                    kind: Kind::Whitespace,
+                    kind: SyntaxKind::Whitespace,
                     range: 2..3
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Name,
                     range: 3..4
                 },
                 Token {
-                    kind: Kind::Error,
+                    kind: SyntaxKind::Error,
                     range: 4..6
                 },
                 Token {
-                    kind: Kind::LineBreak,
+                    kind: SyntaxKind::LineBreak,
                     range: 6..7
                 },
             ]
         );
     }
 
-    /// Joining the input text over all tokens gives back the input.
+    /// Joining the text of every token gives back the input.
     #[test]
     fn joined_tokens_are_the_input() {
         let text = "a b\r\nce f\n";
@@ -272,5 +705,348 @@ mod tests {
             stitched.push_str(&text[tok.range.clone()]);
         }
         assert_eq!(text, stitched);
+    }
+
+    // == Names and reserved words =============================================
+
+    /// `scan` gives a keyword its own kind, and any other word `Name`.
+    #[test]
+    fn scan_keywords_and_names() {
+        let tokens = scan("WHEN food_served");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::WhenKw,
+                    range: 0..4
+                },
+                Token {
+                    kind: SyntaxKind::Whitespace,
+                    range: 4..5
+                },
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 5..16
+                },
+            ]
+        );
+    }
+
+    /// A keyword matches only when spelled exactly; other words are names.
+    #[test]
+    fn recognise_keywords_and_names() {
+        assert_eq!(word_kind("WHEN"), SyntaxKind::WhenKw);
+        assert_eq!(word_kind("TO"), SyntaxKind::ToKw);
+        assert_eq!(word_kind("AFTER"), SyntaxKind::AfterKw);
+        assert_eq!(word_kind("GIVEN"), SyntaxKind::GivenKw);
+        assert_eq!(word_kind("ELSE"), SyntaxKind::ElseKw);
+        assert_eq!(word_kind("given"), SyntaxKind::Name);
+        assert_eq!(word_kind("when"), SyntaxKind::Name);
+        assert_eq!(word_kind("BELIEVE"), SyntaxKind::Name);
+        assert_eq!(word_kind("food_served"), SyntaxKind::Name);
+    }
+
+    /// Every reserved word has a kind of its own, and none is `Name`.
+    #[test]
+    fn assign_one_kind_per_keyword() {
+        let keywords: [&str; 122] = [
+            "IMPORT",
+            "AS",
+            "PLAYBOOK",
+            "PLOT",
+            "ROLE",
+            "CAST",
+            "PHASE",
+            "INITIAL",
+            "DURING",
+            "PRECEDENCE",
+            "OVER",
+            "TIES",
+            "ON",
+            "SELF",
+            "PARENT",
+            "FACT",
+            "CUE",
+            "GOAL",
+            "ACTION",
+            "NAME",
+            "GAME",
+            "TRAIT",
+            "MOOD",
+            "WHEN",
+            "TO",
+            "AFTER",
+            "GIVEN",
+            "ELSE",
+            "LEARNED",
+            "FORGOTTEN",
+            "REACHED",
+            "DROPPED",
+            "FAILED",
+            "ENDED",
+            "FINISHED",
+            "ENTERED",
+            "EXITED",
+            "ASSIGNED",
+            "REMOVED",
+            "JOINED",
+            "LEFT",
+            "EMPTIED",
+            "TOLD",
+            "AGREED",
+            "REFUSED",
+            "FROM",
+            "BY",
+            "WITH",
+            "WITHOUT",
+            "WAITING",
+            "UNTIL",
+            "SUITS",
+            "SHIFTS",
+            "AT",
+            "WEIGHT",
+            "HIGHEST",
+            "LOWEST",
+            "MAPPING",
+            "EXCEPT",
+            "OF",
+            "ALL",
+            "ME",
+            "DIRECTOR",
+            "EVERYONE",
+            "SECOND",
+            "SECONDS",
+            "MINUTE",
+            "MINUTES",
+            "RANDOM",
+            "COUNT",
+            "NOT",
+            "AND",
+            "OR",
+            "PURSUING",
+            "IN",
+            "RUNNING",
+            "PLAYS",
+            "SENT",
+            "DO",
+            "LEARN",
+            "FORGET",
+            "UPDATE",
+            "PURSUE",
+            "DROP",
+            "PRINT",
+            "WAIT",
+            "TELL",
+            "ASK",
+            "SIGNAL",
+            "FAIL",
+            "SHIFT",
+            "LET",
+            "BE",
+            "PASS",
+            "REFUSE",
+            "IF",
+            "RANDOMLY",
+            "OPTION",
+            "FOR",
+            "EACH",
+            "ASSIGN",
+            "REMOVE",
+            "START",
+            "SUBPLOT",
+            "END",
+            "ENTER",
+            "ROOT",
+            "KIND",
+            "AGENT",
+            "LIKE",
+            "NO",
+            "SEED",
+            "TARGET",
+            "EVENT",
+            "CHANGE",
+            "EITHER",
+            "UNASSIGN",
+            "UNASSIGNED",
+            "PERCENT",
+            "STARTS",
+            "OUTCOME",
+            "TRANSITION",
+        ];
+        for first in keywords {
+            let mut same = 0;
+            for second in keywords {
+                if word_kind(first) == word_kind(second) {
+                    same += 1;
+                }
+            }
+            assert_ne!(word_kind(first), SyntaxKind::Name);
+            assert_eq!(same, 1, "{first:?} shares its kind");
+        }
+    }
+
+    /// `WHENEVER` is one name, not `WHEN` followed by more.
+    #[test]
+    fn whenever_is_not_a_keyword() {
+        let tokens = scan("WHENEVER true");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 0..8
+                },
+                Token {
+                    kind: SyntaxKind::Whitespace,
+                    range: 8..9
+                },
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 9..13
+                },
+            ]
+        );
+    }
+
+    /// `ROOT`, an Instancing word, is a keyword in any file.
+    #[test]
+    fn root_is_a_keyword() {
+        let tokens = scan("ROOT true");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::RootKw,
+                    range: 0..4
+                },
+                Token {
+                    kind: SyntaxKind::Whitespace,
+                    range: 4..5
+                },
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 5..9
+                },
+            ]
+        );
+    }
+
+    /// A retired keyword, `EVENT`, still has a kind of its own.
+    #[test]
+    fn event_is_a_keyword() {
+        let tokens = scan("a EVENT\n");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 0..1
+                },
+                Token {
+                    kind: SyntaxKind::Whitespace,
+                    range: 1..2
+                },
+                Token {
+                    kind: SyntaxKind::EventKw,
+                    range: 2..7
+                },
+                Token {
+                    kind: SyntaxKind::LineBreak,
+                    range: 7..8
+                },
+            ]
+        );
+    }
+
+    /// A keyword reserved for later, `TOLD`, already has a kind of its own.
+    #[test]
+    fn told_is_a_keyword() {
+        let tokens = scan("b TOLD\n");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 0..1
+                },
+                Token {
+                    kind: SyntaxKind::Whitespace,
+                    range: 1..2
+                },
+                Token {
+                    kind: SyntaxKind::ToldKw,
+                    range: 2..6
+                },
+                Token {
+                    kind: SyntaxKind::LineBreak,
+                    range: 6..7
+                },
+            ]
+        );
+    }
+
+    /// A `_` can't start a name: it is an `Error`, and the name follows it.
+    #[test]
+    fn underscore_is_not_allowed_at_the_start() {
+        let tokens = scan("_hi WHEN");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::Error,
+                    range: 0..1
+                },
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 1..3
+                },
+                Token {
+                    kind: SyntaxKind::Whitespace,
+                    range: 3..4
+                },
+                Token {
+                    kind: SyntaxKind::WhenKw,
+                    range: 4..8
+                },
+            ]
+        );
+    }
+
+    /// A name stops at a non-ASCII character, which is an `Error`.
+    #[test]
+    fn utf8_is_not_allowed_in_names() {
+        let tokens = scan("caffè");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 0..4
+                },
+                Token {
+                    kind: SyntaxKind::Error,
+                    range: 4..6
+                },
+            ]
+        );
+    }
+
+    /// A digit can't start a name: it is an `Error`, and the name follows it.
+    #[test]
+    fn names_cannot_start_with_a_number() {
+        let tokens = scan("2food");
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::Error,
+                    range: 0..1
+                },
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 1..5
+                },
+            ]
+        );
     }
 }

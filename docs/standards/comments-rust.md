@@ -33,7 +33,9 @@ guide wins.
 - Comment lines end at column **80**, counting from the start of the line,
   indentation and sigils included. rustfmt on stable does not wrap or check
   comments, so keep the limit by hand or with an editor ruler.
-- Write comments in American English, as std does.
+- Write comments in British English, as the spec and guide do (`behaviour`,
+  `recognise`). std is American: keep its names (`Color`, `initialize`) as
+  they are when quoting them.
 - Use Markdown only as far as rustdoc renders it: inline code, lists, `#`
   headings, fenced blocks, tables, intra-doc links.
 - Lists start at column 0 of the comment text (`/// - item`). A list
@@ -359,16 +361,16 @@ mod tests {
   module itself takes no doc; the divider names it.
 - The `#[allow(clippy::missing_panics_doc)]` is needed only when
   `check-private-items` is on (see "Tooling").
-- Nested dividers group tests by the behavior they check, once there are two
+- Nested dividers group tests by the behaviour they check, once there are two
   or more groups.
-- A `#[test]` fn takes the short form: one `///` line stating the behavior
+- A `#[test]` fn takes the short form: one `///` line stating the behaviour
   as a fact. Add detail lines only when the setup needs explaining.
 - Helper fns and fixtures inside `mod tests` get full item docs. They sit
   in a first nested `// == Fixtures ===` section, before the tests.
 
 ### Integration tests
 
-- Each file in `tests/` opens with a `//!` header saying which behavior of
+- Each file in `tests/` opens with a `//!` header saying which behaviour of
   the crate it checks.
 - Shared test code (`tests/common/mod.rs` and similar) follows the full
   rules: header, dividers, full docs on every helper.
