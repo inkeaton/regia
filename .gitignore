@@ -22,3 +22,5 @@ docs/.dev/
 /.claude/settings.local.json
 # Rust build output (Cargo.lock is tracked)
 /transpiler/target/
+# insta's inline snapshots awaiting `cargo insta review`
+*.pending-snap

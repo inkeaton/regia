@@ -57,6 +57,7 @@ Charted with the user on 2026-11-25.
 - [Scan: whitespace and line breaks](issues/15-whitespace-and-line-breaks.md): `scan` is one loop over `pos` with an `if` chain; one whitespace token per run, `\r\n` one line break, a lone `\r` ERROR; the BOM gets its own kind at offset 0; `Range<usize>` ranges; no `text` method until ch 10.
 - [Scan: names and every reserved word](issues/16-names-and-reserved-words.md): a flat `SyntaxKind`, `Kw` on all 122 keywords and `Name` for names; a word is read whole, then looked up; names stay ASCII (Unicode names to the post-2.0 backlog); `Option` for `name_length` deferred to ticket 20.
 - [Scan: the amended reserved words](issues/36-amended-reserved-words.md): `RECORD`, `RECORDED`, `ABOVE`, `BELOW` get kinds; `LEARN`, `LEARNED`, `SHIFTS`, `TIES` move to the retired family; 126 words, in chapter 01's order.
+- [The token dump](issues/17-token-dump.md): `token_dump(text, &[Token])` prints `Kind@start..end "text"` per line, rowan's format, text escaped; `insta` 1.49.0 as a dev-dependency, inline snapshots reviewed with `cargo insta review`.
 
 Settled while charting:
 

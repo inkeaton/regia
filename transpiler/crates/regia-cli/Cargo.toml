@@ -12,3 +12,7 @@ workspace = true
 [[bin]]
 name = "regia"
 path = "src/main.rs"
+
+# Only for tests, never in the `regia` binary.
+[dev-dependencies]
+insta = "1.49.0"

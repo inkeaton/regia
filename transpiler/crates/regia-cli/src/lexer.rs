@@ -355,6 +355,25 @@ fn scan(text: &str) -> Vec<Token> {
     tokens
 }
 
+/// Returns `tokens` as text, one line per token: kind, range and text.
+///
+/// A line reads `WhenKw@0..4 "WHEN"`, like a token in rowan's tree dump. The
+/// text is escaped, so a line break's `"\n"` stays on its line. `text` is the
+/// source `tokens` were scanned from (spec chapter 23, *Tests*).
+#[cfg_attr(not(test), expect(dead_code, reason = "only tests call `token_dump`"))]
+fn token_dump(text: &str, tokens: &[Token]) -> String {
+    let mut dump = String::new();
+    for token in tokens {
+        dump.push_str(&format!(
+            "{:?}@{:?} {:?}\n",
+            token.kind,
+            token.range,
+            &text[token.range.clone()]
+        ));
+    }
+    dump
+}
+
 /// Returns the length in bytes of the name at the start of `rest`.
 ///
 /// A name is an ASCII letter, then ASCII letters, digits or `_` (spec
@@ -525,6 +544,7 @@ fn word_kind(word: &str) -> SyntaxKind {
 #[allow(clippy::missing_panics_doc, reason = "a panic is how a test fails")]
 mod tests {
     use super::*;
+    use insta::assert_snapshot;
 
     // == Whitespace, line breaks and the byte order mark ======================
 
@@ -1083,5 +1103,21 @@ mod tests {
                 },
             ]
         );
+    }
+
+    // == Dumps ================================================================
+
+    /// A dump has one line per token, with a line break's text escaped.
+    #[test]
+    fn dump_of_a_when_line() {
+        let text = "WHEN food_served\n";
+        let tokens = scan(text);
+        let dump = token_dump(text, &tokens);
+        assert_snapshot!(dump, @r#"
+        WhenKw@0..4 "WHEN"
+        Whitespace@4..5 " "
+        Name@5..16 "food_served"
+        LineBreak@16..17 "\n"
+        "#);
     }
 }
