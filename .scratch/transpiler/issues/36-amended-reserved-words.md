@@ -1,8 +1,8 @@
 # Scan: the amended reserved words
 
 Type: implementation
-Status: open
-Assignee:
+Status: closed
+Assignee: Edoardo Vassallo
 Blocked by: 16
 
 ## Goal
@@ -39,3 +39,13 @@ The tests pass; the variants sit in chapter 01's families and order (`RecordKw` 
 - The `%` token: ticket 19, with the operators.
 - `FORGET ALL`, `SUITS p ABOVE n`, a sign in `SUITS` (`R14_14-comparison-in-suits`), `%` placement (`R15_17-misplaced-percent-sign`) and `R04_09-unary-plus`: parser and checks (M4, M6).
 - Emitting `p(above(n))` / `p(below(n))` in `temper([…])` and the decimal for `n%`: emit (M7).
+
+## Resolution
+
+Done on 2026-12-04, by Claude at the user's request: an update to ticket 16's code, with no new concept. `SyntaxKind`, `word_kind` and the count test in `transpiler/crates/regia-cli/src/lexer.rs`; the four checks are clean.
+
+- **Four new kinds**, in chapter 01's families: `RecordedKw` takes `LearnedKw`'s place first among the Trigger kind words, `AboveKw` and `BelowKw` follow `AtKw` among the clause words, and `RecordKw` takes `LearnKw`'s place after `DoKw` among the Agent Statements.
+- **Four moved to the retired family**, in chapter 01's order: `LearnedKw` after `EventKw`, `LearnKw` after `ChangeKw`, and `ShiftsKw` and `TiesKw` after `PercentKw`. Their docs name the replacement, as `PercentKw`'s does; `TiesKw`'s says "delete it, or write `OVER`".
+- **`ParentKw`** stays a structure word; its doc says it is written in `EXITED, BY PARENT` (chapter 20) and retired in `PRECEDENCE` (chapter 13).
+- **Tests**: `amended_words_are_keywords` and `newly_retired_words_are_keywords` (red first: the four variants didn't exist), and the count array grows to `[&str; 126]`. A script checked the enum, the `match` arms and the array against chapter 01's list, word for word and in order.
+- Also rewrapped `word_kind`'s doc, which went past column 80.

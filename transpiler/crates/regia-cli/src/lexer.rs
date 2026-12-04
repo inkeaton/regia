@@ -45,13 +45,12 @@ enum SyntaxKind {
     PrecedenceKw,
     /// `OVER`, a structure word (chapter 13).
     OverKw,
-    /// `TIES`, a structure word (chapter 13).
-    TiesKw,
     /// `ON`, a structure word (chapter 13).
     OnKw,
     /// `SELF`, a structure word (chapter 13).
     SelfKw,
-    /// `PARENT`, a structure word (chapter 13).
+    /// `PARENT`, a structure word, written in `EXITED, BY PARENT` (chapter
+    /// 20) and retired in `PRECEDENCE` (chapter 13).
     ParentKw,
 
     // == Vocabulary ===========================================================
@@ -85,8 +84,8 @@ enum SyntaxKind {
     ElseKw,
 
     // == Trigger kind words ===================================================
-    /// `LEARNED`, a Trigger kind word (chapters 05 and 11).
-    LearnedKw,
+    /// `RECORDED`, a Trigger kind word (chapters 05 and 11).
+    RecordedKw,
     /// `FORGOTTEN`, a Trigger kind word (chapters 05 and 11).
     ForgottenKw,
     /// `REACHED`, a Trigger kind word (chapters 05 and 11).
@@ -135,10 +134,12 @@ enum SyntaxKind {
     UntilKw,
     /// `SUITS`, a clause word (chapter 14).
     SuitsKw,
-    /// `SHIFTS`, a clause word (chapter 14).
-    ShiftsKw,
     /// `AT`, a clause word (chapter 14).
     AtKw,
+    /// `ABOVE`, a clause word (chapter 14).
+    AboveKw,
+    /// `BELOW`, a clause word (chapter 14).
+    BelowKw,
     /// `WEIGHT`, a clause word (chapters 09 and 26).
     WeightKw,
     /// `HIGHEST`, a clause word (chapter 26).
@@ -195,8 +196,8 @@ enum SyntaxKind {
     // == Agent Statements =====================================================
     /// `DO`, an Agent Statement (chapter 08).
     DoKw,
-    /// `LEARN`, an Agent Statement (chapter 08).
-    LearnKw,
+    /// `RECORD`, an Agent Statement (chapter 08).
+    RecordKw,
     /// `FORGET`, an Agent Statement (chapter 08).
     ForgetKw,
     /// `UPDATE`, an Agent Statement (chapter 08).
@@ -273,8 +274,12 @@ enum SyntaxKind {
     // == Retired keywords =====================================================
     /// `EVENT`, retired for `CUE` (chapter 05).
     EventKw,
+    /// `LEARNED`, retired for `RECORDED` (chapter 05).
+    LearnedKw,
     /// `CHANGE`, retired for `UPDATE` (chapter 08).
     ChangeKw,
+    /// `LEARN`, retired for `RECORD` (chapter 08).
+    LearnKw,
     /// `EITHER`, retired for `RANDOMLY` (chapter 09).
     EitherKw,
     /// `UNASSIGN`, retired for `REMOVE` (chapter 15).
@@ -283,6 +288,10 @@ enum SyntaxKind {
     UnassignedKw,
     /// `PERCENT`, retired for `%` (chapter 15).
     PercentKw,
+    /// `SHIFTS`, retired for `SHIFT` as a Plan's first Statement (chapter 14).
+    ShiftsKw,
+    /// `TIES`, retired: delete it, or write `OVER` (chapter 13).
+    TiesKw,
     /// `STARTS`, retired with `STARTS WITH` (chapter 16).
     StartsKw,
     /// `OUTCOME`, retired with `ENDED WITHOUT OUTCOME` (chapter 17).
@@ -376,8 +385,8 @@ fn name_length(rest: &str) -> usize {
 /// Returns the kind of `word`.
 ///
 /// A reserved word has its own kind only when spelled exactly, in capitals:
-/// `WHEN` is [`SyntaxKind::WhenKw`], `when` is [`SyntaxKind::Name`]. Any other word is
-/// [`SyntaxKind::Name`].
+/// `WHEN` is [`SyntaxKind::WhenKw`], `when` is [`SyntaxKind::Name`]. Any other
+/// word is [`SyntaxKind::Name`].
 fn word_kind(word: &str) -> SyntaxKind {
     match word {
         "IMPORT" => SyntaxKind::ImportKw,
@@ -391,7 +400,6 @@ fn word_kind(word: &str) -> SyntaxKind {
         "DURING" => SyntaxKind::DuringKw,
         "PRECEDENCE" => SyntaxKind::PrecedenceKw,
         "OVER" => SyntaxKind::OverKw,
-        "TIES" => SyntaxKind::TiesKw,
         "ON" => SyntaxKind::OnKw,
         "SELF" => SyntaxKind::SelfKw,
         "PARENT" => SyntaxKind::ParentKw,
@@ -408,7 +416,7 @@ fn word_kind(word: &str) -> SyntaxKind {
         "AFTER" => SyntaxKind::AfterKw,
         "GIVEN" => SyntaxKind::GivenKw,
         "ELSE" => SyntaxKind::ElseKw,
-        "LEARNED" => SyntaxKind::LearnedKw,
+        "RECORDED" => SyntaxKind::RecordedKw,
         "FORGOTTEN" => SyntaxKind::ForgottenKw,
         "REACHED" => SyntaxKind::ReachedKw,
         "DROPPED" => SyntaxKind::DroppedKw,
@@ -432,8 +440,9 @@ fn word_kind(word: &str) -> SyntaxKind {
         "WAITING" => SyntaxKind::WaitingKw,
         "UNTIL" => SyntaxKind::UntilKw,
         "SUITS" => SyntaxKind::SuitsKw,
-        "SHIFTS" => SyntaxKind::ShiftsKw,
         "AT" => SyntaxKind::AtKw,
+        "ABOVE" => SyntaxKind::AboveKw,
+        "BELOW" => SyntaxKind::BelowKw,
         "WEIGHT" => SyntaxKind::WeightKw,
         "HIGHEST" => SyntaxKind::HighestKw,
         "LOWEST" => SyntaxKind::LowestKw,
@@ -459,7 +468,7 @@ fn word_kind(word: &str) -> SyntaxKind {
         "PLAYS" => SyntaxKind::PlaysKw,
         "SENT" => SyntaxKind::SentKw,
         "DO" => SyntaxKind::DoKw,
-        "LEARN" => SyntaxKind::LearnKw,
+        "RECORD" => SyntaxKind::RecordKw,
         "FORGET" => SyntaxKind::ForgetKw,
         "UPDATE" => SyntaxKind::UpdateKw,
         "PURSUE" => SyntaxKind::PursueKw,
@@ -494,11 +503,15 @@ fn word_kind(word: &str) -> SyntaxKind {
         "SEED" => SyntaxKind::SeedKw,
         "TARGET" => SyntaxKind::TargetKw,
         "EVENT" => SyntaxKind::EventKw,
+        "LEARNED" => SyntaxKind::LearnedKw,
         "CHANGE" => SyntaxKind::ChangeKw,
+        "LEARN" => SyntaxKind::LearnKw,
         "EITHER" => SyntaxKind::EitherKw,
         "UNASSIGN" => SyntaxKind::UnassignKw,
         "UNASSIGNED" => SyntaxKind::UnassignedKw,
         "PERCENT" => SyntaxKind::PercentKw,
+        "SHIFTS" => SyntaxKind::ShiftsKw,
+        "TIES" => SyntaxKind::TiesKw,
         "STARTS" => SyntaxKind::StartsKw,
         "OUTCOME" => SyntaxKind::OutcomeKw,
         "TRANSITION" => SyntaxKind::TransitionKw,
@@ -746,10 +759,28 @@ mod tests {
         assert_eq!(word_kind("food_served"), SyntaxKind::Name);
     }
 
+    /// The words added by the syntax amendments of 2026-12-03 have kinds.
+    #[test]
+    fn amended_words_are_keywords() {
+        assert_eq!(word_kind("RECORD"), SyntaxKind::RecordKw);
+        assert_eq!(word_kind("RECORDED"), SyntaxKind::RecordedKw);
+        assert_eq!(word_kind("ABOVE"), SyntaxKind::AboveKw);
+        assert_eq!(word_kind("BELOW"), SyntaxKind::BelowKw);
+    }
+
+    /// The words those amendments retired stay reserved, so they aren't names.
+    #[test]
+    fn newly_retired_words_are_keywords() {
+        assert_eq!(word_kind("LEARN"), SyntaxKind::LearnKw);
+        assert_eq!(word_kind("LEARNED"), SyntaxKind::LearnedKw);
+        assert_eq!(word_kind("SHIFTS"), SyntaxKind::ShiftsKw);
+        assert_eq!(word_kind("TIES"), SyntaxKind::TiesKw);
+    }
+
     /// Every reserved word has a kind of its own, and none is `Name`.
     #[test]
     fn assign_one_kind_per_keyword() {
-        let keywords: [&str; 122] = [
+        let keywords: [&str; 126] = [
             "IMPORT",
             "AS",
             "PLAYBOOK",
@@ -761,7 +792,6 @@ mod tests {
             "DURING",
             "PRECEDENCE",
             "OVER",
-            "TIES",
             "ON",
             "SELF",
             "PARENT",
@@ -778,7 +808,7 @@ mod tests {
             "AFTER",
             "GIVEN",
             "ELSE",
-            "LEARNED",
+            "RECORDED",
             "FORGOTTEN",
             "REACHED",
             "DROPPED",
@@ -802,8 +832,9 @@ mod tests {
             "WAITING",
             "UNTIL",
             "SUITS",
-            "SHIFTS",
             "AT",
+            "ABOVE",
+            "BELOW",
             "WEIGHT",
             "HIGHEST",
             "LOWEST",
@@ -829,7 +860,7 @@ mod tests {
             "PLAYS",
             "SENT",
             "DO",
-            "LEARN",
+            "RECORD",
             "FORGET",
             "UPDATE",
             "PURSUE",
@@ -864,11 +895,15 @@ mod tests {
             "SEED",
             "TARGET",
             "EVENT",
+            "LEARNED",
             "CHANGE",
+            "LEARN",
             "EITHER",
             "UNASSIGN",
             "UNASSIGNED",
             "PERCENT",
+            "SHIFTS",
+            "TIES",
             "STARTS",
             "OUTCOME",
             "TRANSITION",
