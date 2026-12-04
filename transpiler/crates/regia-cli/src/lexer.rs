@@ -309,6 +309,38 @@ struct Token {
     range: std::ops::Range<usize>,
 }
 
+/// A Diagnostic's code: which check reported it.
+///
+/// One variant per code. The codes are listed in each spec chapter's
+/// *Transpiler checks*, and named as chapter 27 spells them.
+#[derive(Debug, PartialEq)]
+enum Code {
+    /// A character Regia doesn't use outside a String or a comment
+    /// (chapter 01).
+    R01_12StrayCharacter,
+}
+
+/// An error or a warning, and the bytes of the source it points at.
+#[derive(Debug, PartialEq)]
+struct Diagnostic {
+    /// Which check reported it.
+    code: Code,
+    /// The bytes of the source it points at.
+    range: std::ops::Range<usize>,
+}
+
+/// What `scan` returns: the tokens, and the Diagnostics beside them.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "only tests read `Lexed`'s fields until M2")
+)]
+struct Lexed {
+    /// Every token, in source order.
+    tokens: Vec<Token>,
+    /// What `scan` reported, in source order.
+    diagnostics: Vec<Diagnostic>,
+}
+
 /// Splits `text` into tokens, in order.
 ///
 /// Every byte of `text` is in exactly one token, so joining the tokens'
@@ -317,7 +349,8 @@ struct Token {
     not(test),
     expect(dead_code, reason = "only tests call `scan` until M2's `regia build`")
 )]
-fn scan(text: &str) -> Vec<Token> {
+fn scan(text: &str) -> Lexed {
+    let mut diagnostics: Vec<Diagnostic> = Vec::new();
     let mut tokens: Vec<Token> = Vec::new();
     let mut pos = 0;
 
@@ -339,7 +372,14 @@ fn scan(text: &str) -> Vec<Token> {
             (word_kind(&rest[..token_length]), token_length)
         } else {
             match rest.chars().next() {
-                Some(character) => (SyntaxKind::Error, character.len_utf8()),
+                Some(character) => {
+                    let error_length = character.len_utf8();
+                    diagnostics.push(Diagnostic {
+                        code: Code::R01_12StrayCharacter,
+                        range: pos..pos + error_length,
+                    });
+                    (SyntaxKind::Error, error_length)
+                }
                 None => break,
             }
         };
@@ -352,7 +392,10 @@ fn scan(text: &str) -> Vec<Token> {
         pos += length;
     }
 
-    tokens
+    Lexed {
+        tokens,
+        diagnostics,
+    }
 }
 
 /// Returns `tokens` as text, one line per token: kind, range and text.
@@ -551,7 +594,7 @@ mod tests {
     /// A space between two names is one whitespace token.
     #[test]
     fn space_is_whitespace() {
-        let tokens = scan("a b");
+        let tokens = scan("a b").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -574,7 +617,7 @@ mod tests {
     /// `\r\n` is one line break token.
     #[test]
     fn rn_is_one_linebreak() {
-        let tokens = scan("a\r\nb");
+        let tokens = scan("a\r\nb").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -597,7 +640,7 @@ mod tests {
     /// A name, a space and `\r\n` are three tokens with their own ranges.
     #[test]
     fn using_all_three_kinds_together() {
-        let tokens = scan("a \r\n");
+        let tokens = scan("a \r\n").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -620,7 +663,7 @@ mod tests {
     /// A byte order mark at offset 0 is a token of its own kind.
     #[test]
     fn bom_at_the_start_is_ok() {
-        let tokens = scan("\u{FEFF}a");
+        let tokens = scan("\u{FEFF}a").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -636,12 +679,13 @@ mod tests {
         );
     }
 
-    /// A byte order mark after offset 0 is an `Error` token.
+    /// A byte order mark after offset 0 is an `Error` token, reported as
+    /// `R01_12-stray-character`.
     #[test]
     fn bom_not_at_the_start_is_an_error() {
-        let tokens = scan("a\u{FEFF}");
+        let lexed = scan("a\u{FEFF}");
         assert_eq!(
-            tokens,
+            lexed.tokens,
             vec![
                 Token {
                     kind: SyntaxKind::Name,
@@ -653,14 +697,22 @@ mod tests {
                 },
             ]
         );
+        assert_eq!(
+            lexed.diagnostics,
+            vec![Diagnostic {
+                code: Code::R01_12StrayCharacter,
+                range: 1..4
+            }]
+        );
     }
 
-    /// A `\r` without `\n` is an `Error` token.
+    /// A `\r` without `\n` is an `Error` token, reported as
+    /// `R01_12-stray-character`.
     #[test]
     fn alone_r_is_an_error() {
-        let tokens = scan("a\rb");
+        let lexed = scan("a\rb");
         assert_eq!(
-            tokens,
+            lexed.tokens,
             vec![
                 Token {
                     kind: SyntaxKind::Name,
@@ -676,12 +728,19 @@ mod tests {
                 },
             ]
         );
+        assert_eq!(
+            lexed.diagnostics,
+            vec![Diagnostic {
+                code: Code::R01_12StrayCharacter,
+                range: 1..2
+            }]
+        );
     }
 
     /// A run of spaces and tabs is one whitespace token.
     #[test]
     fn multiple_whitespace_is_one_token() {
-        let tokens = scan("  \t\n");
+        let tokens = scan("  \t\n").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -700,7 +759,7 @@ mod tests {
     /// `è`, two bytes long, is one `Error` token.
     #[test]
     fn utf_is_a_single_token() {
-        let tokens = scan("ab cè\n");
+        let tokens = scan("ab cè\n").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -732,7 +791,7 @@ mod tests {
     #[test]
     fn joined_tokens_are_the_input() {
         let text = "a b\r\nce f\n";
-        let tokens = scan(text);
+        let tokens = scan(text).tokens;
         let mut stitched: String = String::new();
         for tok in &tokens {
             stitched.push_str(&text[tok.range.clone()]);
@@ -742,12 +801,13 @@ mod tests {
 
     // == Names and reserved words =============================================
 
-    /// `scan` gives a keyword its own kind, and any other word `Name`.
+    /// `scan` gives a keyword its own kind and any other word `Name`, and
+    /// reports nothing.
     #[test]
     fn scan_keywords_and_names() {
-        let tokens = scan("WHEN food_served");
+        let lexed = scan("WHEN food_served");
         assert_eq!(
-            tokens,
+            lexed.tokens,
             vec![
                 Token {
                     kind: SyntaxKind::WhenKw,
@@ -763,6 +823,7 @@ mod tests {
                 },
             ]
         );
+        assert_eq!(lexed.diagnostics, vec![]);
     }
 
     /// A keyword matches only when spelled exactly; other words are names.
@@ -943,7 +1004,7 @@ mod tests {
     /// `WHENEVER` is one name, not `WHEN` followed by more.
     #[test]
     fn whenever_is_not_a_keyword() {
-        let tokens = scan("WHENEVER true");
+        let tokens = scan("WHENEVER true").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -966,7 +1027,7 @@ mod tests {
     /// `ROOT`, an Instancing word, is a keyword in any file.
     #[test]
     fn root_is_a_keyword() {
-        let tokens = scan("ROOT true");
+        let tokens = scan("ROOT true").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -989,7 +1050,7 @@ mod tests {
     /// A retired keyword, `EVENT`, still has a kind of its own.
     #[test]
     fn event_is_a_keyword() {
-        let tokens = scan("a EVENT\n");
+        let tokens = scan("a EVENT\n").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -1016,7 +1077,7 @@ mod tests {
     /// A keyword reserved for later, `TOLD`, already has a kind of its own.
     #[test]
     fn told_is_a_keyword() {
-        let tokens = scan("b TOLD\n");
+        let tokens = scan("b TOLD\n").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -1043,7 +1104,7 @@ mod tests {
     /// A `_` can't start a name: it is an `Error`, and the name follows it.
     #[test]
     fn underscore_is_not_allowed_at_the_start() {
-        let tokens = scan("_hi WHEN");
+        let tokens = scan("_hi WHEN").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -1070,7 +1131,7 @@ mod tests {
     /// A name stops at a non-ASCII character, which is an `Error`.
     #[test]
     fn utf8_is_not_allowed_in_names() {
-        let tokens = scan("caffè");
+        let tokens = scan("caffè").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -1089,7 +1150,7 @@ mod tests {
     /// A digit can't start a name: it is an `Error`, and the name follows it.
     #[test]
     fn names_cannot_start_with_a_number() {
-        let tokens = scan("2food");
+        let tokens = scan("2food").tokens;
         assert_eq!(
             tokens,
             vec![
@@ -1105,19 +1166,68 @@ mod tests {
         );
     }
 
+    /// A stray `$` is one `Error` token, with one `R01_12-stray-character`
+    /// at the same bytes.
+    #[test]
+    fn a_stray_character_is_reported_once() {
+        let lexed = scan("DO $glare");
+        assert_eq!(
+            lexed.diagnostics,
+            vec![Diagnostic {
+                code: Code::R01_12StrayCharacter,
+                range: 3..4
+            },]
+        );
+        assert_eq!(
+            lexed.tokens,
+            vec![
+                Token {
+                    kind: SyntaxKind::DoKw,
+                    range: 0..2
+                },
+                Token {
+                    kind: SyntaxKind::Whitespace,
+                    range: 2..3
+                },
+                Token {
+                    kind: SyntaxKind::Error,
+                    range: 3..4
+                },
+                Token {
+                    kind: SyntaxKind::Name,
+                    range: 4..9
+                },
+            ]
+        );
+    }
+
     // == Dumps ================================================================
 
     /// A dump has one line per token, with a line break's text escaped.
     #[test]
     fn dump_of_a_when_line() {
         let text = "WHEN food_served\n";
-        let tokens = scan(text);
+        let tokens = scan(text).tokens;
         let dump = token_dump(text, &tokens);
         assert_snapshot!(dump, @r#"
         WhenKw@0..4 "WHEN"
         Whitespace@4..5 " "
         Name@5..16 "food_served"
         LineBreak@16..17 "\n"
+        "#);
+    }
+
+    /// A stray character dumps as an `Error` line holding its text.
+    #[test]
+    fn dump_shows_a_stray_character() {
+        let text = "DO $glare";
+        let tokens = scan(text).tokens;
+        let dump = token_dump(text, &tokens);
+        assert_snapshot!(dump, @r#"
+        DoKw@0..2 "DO"
+        Whitespace@2..3 " "
+        Error@3..4 "$"
+        Name@4..9 "glare"
         "#);
     }
 }

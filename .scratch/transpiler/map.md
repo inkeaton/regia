@@ -58,6 +58,7 @@ Charted with the user on 2026-11-25.
 - [Scan: names and every reserved word](issues/16-names-and-reserved-words.md): a flat `SyntaxKind`, `Kw` on all 122 keywords and `Name` for names; a word is read whole, then looked up; names stay ASCII (Unicode names to the post-2.0 backlog); `Option` for `name_length` deferred to ticket 20.
 - [Scan: the amended reserved words](issues/36-amended-reserved-words.md): `RECORD`, `RECORDED`, `ABOVE`, `BELOW` get kinds; `LEARN`, `LEARNED`, `SHIFTS`, `TIES` move to the retired family; 126 words, in chapter 01's order.
 - [The token dump](issues/17-token-dump.md): `token_dump(text, &[Token])` prints `Kind@start..end "text"` per line, rowan's format, text escaped; `insta` 1.49.0 as a dev-dependency, inline snapshots reviewed with `cargo insta review`.
+- [A stray character is R01_12-stray-character](issues/18-stray-character.md): `scan` returns `Lexed { tokens, diagnostics }`; one `R01_12` per `Error` token at its bytes; `enum Code` and `Diagnostic { code, range }`; a lone `\r` and a mid-file BOM stay `R01_12` errors, help to come in the message.
 
 Settled while charting:
 
